@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-ai-kit"
+version = "0.1.0"
+description = "Local first AI production tools for Apple Silicon"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+mlx = [
+    "mlx==0.32.5",
+    "mlx-vlm==0.8.1",
+    "mlx-audio==0.6.8",
+    "huggingface-hub==2.5.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

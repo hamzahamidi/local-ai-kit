@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+AI_KIT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+export PYTHONPATH="$AI_KIT_ROOT/src"
+exec python3.11 -m local_ai_toolbox.cli "$@"

@@ -1,0 +1,33 @@
+# LocalAIKit
+
+LocalAIKit recreates a pinned local AI workstation from a hardware profile. The starter profile targets Apple Silicon Macs with at least 48 GiB of unified memory. It runs text and image understanding through MLX, with a CLI and a local stdio MCP server.
+
+## Quick start
+
+Install [Python 3.11](https://www.python.org/downloads/) and [uv](https://docs.astral.sh/uv/getting-started/installation/), then run these commands from the checkout.
+
+```sh
+./bootstrap.sh
+./scripts/ai-kit recommend
+./scripts/ai-kit plan
+./scripts/ai-kit apply --yes
+./scripts/ai-kit verify
+./scripts/ai-kit ask --prompt 'Summarize the purpose of a dependency lockfile in one sentence.'
+```
+
+The plan prints the selected revision and a storage estimate. Applying it installs the pinned Python packages into `.venvs/mlx` and downloads the selected files from Hugging Face. A fresh model cache needs about 5.98 GB for the model. The plan reserves another 4 GB for packages and caches, and the installer checks for at least 20 GB of estimated remaining space. `verify` checks the model files against the recorded SHA-256 values and runs a real local inference request.
+
+The starter runs from the checkout. Model files use the Hugging Face cache, including an explicit `HF_HUB_CACHE` or `HF_HOME` if set. Keep private configuration, inputs and outputs in ignored `.local/` or outside the checkout.
+
+## Scope
+
+| Area | Status |
+| --- | --- |
+| Text and image understanding | Reference smoke tests pass with Qwen 3.5 9B on an M5 Pro with 48 GiB |
+| Agent tools | Stdio MCP works locally. Codex invoked it with a temporary configuration. Claude Code invocation is pending. |
+| Image generation and editing, transcription, speech, background removal | Candidate entries in the catalog |
+| Other hardware profiles, recipe execution, export and restore, upgrades and rollback | Planned |
+
+The [agent integration guide](docs/integrations.md) has the optional registration commands. The [model catalog](docs/models.md), [license matrix](docs/licenses.md), [architecture](docs/architecture.md), and [reference smoke tests](benchmarks/apple-silicon-48gb.md) describe the evidence and remaining gaps.
+
+See [Contributing](CONTRIBUTING.md) for model and profile submissions and [Security](SECURITY.md) to report a vulnerability privately. The project code is licensed under [Apache 2.0](LICENSE). Model and dependency licenses are separate.
