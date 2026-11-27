@@ -9,7 +9,8 @@
 | Text marker through CLI | 5.94 seconds wall time |
 | Synthetic red square | MCP returned `red` |
 | Codex MCP | Temporary client configuration invoked the tool |
-| Claude Code MCP | Client rate limit before tool invocation |
+| Claude Code MCP | Temporary client configuration invoked the tool and returned the local marker |
+| Process offline test | Network socket connects were denied. Cached text and synthetic image inference passed. |
 | Fresh starter environment | A disposable checkout installed 67 pinned packages, verified all 13 model file hashes against the existing cache, and completed a local text request |
 
-These are observations from the reference machine. An empty model cache install, warm latency, token rate, peak memory, full offline execution, and independent reproduction are pending.
+These are observations from the reference machine. An empty model cache install, warm latency, token rate, peak memory, and independent reproduction are pending.

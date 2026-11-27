@@ -24,10 +24,12 @@ The starter runs from the checkout. Model files use the Hugging Face cache, incl
 | Area | Status |
 | --- | --- |
 | Text and image understanding | Reference smoke tests pass with Qwen 3.5 9B on an M5 Pro with 48 GiB |
-| Agent tools | Stdio MCP works locally. Codex invoked it with a temporary configuration. Claude Code invocation is pending. |
+| Agent tools | Claude Code and Codex both invoked stdio MCP with temporary client settings. |
 | Image generation and editing, transcription, speech, background removal | Candidate entries in the catalog |
 | Other hardware profiles, recipe execution, export and restore, upgrades and rollback | Planned |
 
-The [agent integration guide](docs/integrations.md) has the optional registration commands. The [model catalog](docs/models.md), [license matrix](docs/licenses.md), [architecture](docs/architecture.md), and [reference smoke tests](benchmarks/apple-silicon-48gb.md) describe the evidence and remaining gaps.
+On macOS, run `./scripts/verify-offline` to check the cached text and vision workflows with networking denied to the test process.
+
+The [roadmap](docs/roadmap.md) tracks the LocalAI comparison and media capabilities. The [agent integration guide](docs/integrations.md) has the optional registration commands. The [model catalog](docs/models.md), [license matrix](docs/licenses.md), [architecture](docs/architecture.md), and [reference smoke tests](benchmarks/apple-silicon-48gb.md) describe the evidence and remaining gaps.
 
 See [Contributing](CONTRIBUTING.md) for model and profile submissions and [Security](SECURITY.md) to report a vulnerability privately. The project code is licensed under [Apache 2.0](LICENSE). Model and dependency licenses are separate.
