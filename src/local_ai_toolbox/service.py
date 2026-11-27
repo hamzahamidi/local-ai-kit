@@ -225,20 +225,7 @@ def _terminate_owned_process(process: subprocess.Popen[str]) -> tuple[str, str]:
         return process.communicate()
 
 
-def run_local_chat(
-    model: dict[str, object],
-    prompt: str,
-    max_tokens: int = 512,
-    image_paths: list[str] | None = None,
-    thinking: bool = False,
-    cancel_event: threading.Event | None = None,
-    timeout: float = 600.0,
-) -> str:
-    if model.get("status") not in {"installed_unverified", "verified_operational"}:
-        raise ToolboxError(f"Model is not installed: {model.get('id', 'unknown')}")
-    snapshot = resolve_model_snapshot(model)
-    resolved_images = [resolve_input_image(path) for path in (image_paths or [])]
-    command = generation_command(snapshot, prompt, max_tokens, resolved_images, thinking)
+def offline_environment() -> dict[str, str]:
     environment = os.environ.copy()
     for name in (
         "ANTHROPIC_API_KEY",
@@ -254,10 +241,29 @@ def run_local_chat(
         {
             "HF_HUB_DISABLE_XET": "1",
             "HF_HUB_OFFLINE": "1",
+            "HF_HUB_DISABLE_TELEMETRY": "1",
             "TRANSFORMERS_OFFLINE": "1",
             "PYTHONNOUSERSITE": "1",
         }
     )
+    return environment
+
+
+def run_local_chat(
+    model: dict[str, object],
+    prompt: str,
+    max_tokens: int = 512,
+    image_paths: list[str] | None = None,
+    thinking: bool = False,
+    cancel_event: threading.Event | None = None,
+    timeout: float = 600.0,
+) -> str:
+    if model.get("status") not in {"installed_unverified", "verified_operational"}:
+        raise ToolboxError(f"Model is not installed: {model.get('id', 'unknown')}")
+    snapshot = resolve_model_snapshot(model)
+    resolved_images = [resolve_input_image(path) for path in (image_paths or [])]
+    command = generation_command(snapshot, prompt, max_tokens, resolved_images, thinking)
+    environment = offline_environment()
 
     if not MLX_PYTHON.is_file():
         raise ToolboxError(f"MLX environment is unavailable at {MLX_PYTHON}")

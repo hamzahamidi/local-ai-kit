@@ -1,6 +1,6 @@
 # Pinned model manifest
 
-The Qwen 3.5 9B entry passed local text and synthetic image smoke tests on the reference Mac. The other five entries are candidates. Revisions and file sizes were read from the Hugging Face model metadata on 27 November 2026. Sizes use decimal bytes.
+Qwen 3.5 9B passed local text and synthetic image smoke tests. FLUX.2 Klein 4B passed separate offline image generation and editing checks on the reference Mac. The other four entries are candidates. Revisions and file sizes were read from the Hugging Face model metadata on 27 November 2026. Sizes use decimal bytes.
 
 ## Language and vision, lightweight
 

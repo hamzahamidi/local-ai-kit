@@ -25,7 +25,8 @@ The starter runs from the checkout. Model files use the Hugging Face cache, incl
 | --- | --- |
 | Text and image understanding | Reference smoke tests pass with Qwen 3.5 9B on an M5 Pro with 48 GiB |
 | Agent tools | Claude Code and Codex both invoked stdio MCP with temporary client settings. |
-| Image generation and editing, transcription, speech, background removal | Candidate entries in the catalog |
+| Image generation and editing | Separate offline smoke tests pass with FLUX.2 Klein 4B. See [setup and commands](docs/images.md). |
+| Transcription, speech, background removal | Candidate entries in the catalog |
 | Other hardware profiles, recipe execution, export and restore, upgrades and rollback | Planned |
 
 On macOS, run `./scripts/verify-offline` to check the cached text and vision workflows with networking denied to the test process.

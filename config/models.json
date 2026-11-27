@@ -83,7 +83,7 @@
         "vae/0.safetensors",
         "vae/model.safetensors.index.json"
       ],
-      "status": "not_installed"
+      "status": "verified_operational"
     },
     {
       "id": "whisper-large-v3-turbo-q5",

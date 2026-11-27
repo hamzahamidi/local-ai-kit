@@ -19,7 +19,9 @@ Revisit the server comparison when a signed native binary is available. Test loo
 
 ## Media starter
 
-Add one capability at a time using the existing pinned runtime plan. Validate image generation and editing separately, then transcription, multilingual speech and background removal. Evaluate the main language model on the same Mac with a measured memory budget. The [model catalog](models.md) lists candidate artifacts and their revision pins.
+Image generation and image editing passed separate offline checks using the pinned FLUX.2 Klein snapshot. [Results](../benchmarks/flux2-apple-silicon.md)
+
+Next is transcription, followed by multilingual speech and background removal. Evaluate the main language model on the same Mac with a measured memory budget. The [model catalog](models.md) lists candidate artifacts and their revision pins.
 
 ## Production workflows
 

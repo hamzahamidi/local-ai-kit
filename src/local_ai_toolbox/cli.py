@@ -8,6 +8,7 @@ import sys
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .images import MODEL_ID as IMAGE_MODEL_ID, run_image
 from .service import ToolboxError, resource_lock, resolve_model_snapshot, run_local_chat
 from .setup import PROFILE_FILE, apply_profile, hardware, installation_plan, verify_model
 
@@ -92,6 +93,7 @@ def runtime_status() -> dict[str, Any]:
         "whisper_cpp": shutil.which("whisper-cli"),
         "rembg": find_tool("rembg", "rembg"),
         "mflux_flux2": find_tool("mflux-generate-flux2", "mflux"),
+        "mflux_flux2_edit": find_tool("mflux-generate-flux2-edit", "mflux"),
         "ffmpeg": shutil.which("ffmpeg"),
         "claude_code": shutil.which("claude"),
         "codex": shutil.which("codex"),
@@ -117,8 +119,11 @@ def run_chat(
     image_paths: list[str] | None = None,
     thinking: bool = False,
 ) -> str:
+    model = model_by_id(model_id)
+    if "chat" not in model.get("capabilities", []):
+        raise ToolboxError(f"Model does not support chat: {model_id}")
     return run_local_chat(
-        model=model_by_id(model_id),
+        model=model,
         prompt=prompt,
         max_tokens=max_tokens,
         image_paths=image_paths,
@@ -142,6 +147,18 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("--image", action="append", default=[], help="Image file inside the current working directory. Repeat up to four times.")
     ask.add_argument("--max-tokens", type=int, default=512, help="Maximum generated tokens, from 1 to 1024.")
     ask.add_argument("--thinking", action="store_true", help="Enable the model's reasoning mode.")
+    for name, description in (
+        ("image-generate", "Generate a PNG from text using the pinned FLUX.2 Klein model."),
+        ("image-edit", "Edit one reference image using the pinned FLUX.2 Klein model."),
+    ):
+        command = subparsers.add_parser(name, help=description)
+        command.add_argument("--prompt", required=True)
+        command.add_argument("--output", required=True, help="New PNG path in an existing directory.")
+        command.add_argument("--width", type=int, default=512)
+        command.add_argument("--height", type=int, default=512)
+        command.add_argument("--seed", type=int, default=42)
+        if name == "image-edit":
+            command.add_argument("--reference", required=True, help="Local image inside the current working directory.")
     for name, help_text in (
         ("recommend", "Check whether this Mac fits the starter profile."),
         ("plan", "Show the pinned starter installation plan."),
@@ -157,6 +174,13 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = build_parser().parse_args()
     try:
+        if args.command in {"image-generate", "image-edit"}:
+            result = run_image(
+                model_by_id(IMAGE_MODEL_ID), args.prompt, args.output,
+                args.width, args.height, args.seed, getattr(args, "reference", None),
+            )
+            print(result)
+            return 0
         if args.command in {"recommend", "plan", "apply", "verify"}:
             profile = json.loads(PROFILE_FILE.read_text(encoding="utf-8"))
             model = model_by_id(profile["model"])
