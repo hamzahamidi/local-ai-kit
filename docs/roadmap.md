@@ -6,25 +6,20 @@ The 48 GiB profile has reproducible runtime pins, a verified Qwen model, a CLI a
 
 ## LocalAI backend comparison
 
-Compare LocalAI against the installed MLX path before adding a new execution backend. Reuse the Qwen snapshot and the same synthetic prompts. The comparison requires approximately 687 MB of runtime downloads and a separate scratch directory for extracted files. No extra model is needed.
+The Metal adapter passed text and vision with the existing Qwen snapshot and networking denied. macOS rejected the native server's code signature. The complete HTTP server comparison remains blocked. The starter keeps direct MLX. [Comparison results](../benchmarks/localai-apple-silicon.md)
 
 | Artifact | Pin | Download bytes |
 | --- | --- | ---: |
 | [LocalAI native Apple Silicon server](https://github.com/mudler/LocalAI/releases/tag/v5.0.1) | v5.0.1, binary SHA-256 `959f9e66c0b04cfd43a7c81a6d051997e148705ac723eb85ebd3149b56d59fb0` | 200,978,885 |
 | [Native Metal MLX VLM backend](https://quay.io/repository/go-skynet/local-ai-backends) | OCI manifest `sha256:6083ec96248c4b85e72035623556a59ae5f3dbb52198aa24381e544d31b9771e` | 486,283,344 compressed layer bytes |
 
-The [v5.0.1 backend catalog](https://github.com/mudler/LocalAI/blob/v5.0.1/backend/index.yaml) references a mutable tag. Use the resolved digest above. The release and registry manifest were inspected on 27 November 2026. Extracted size is unmeasured.
+The [v5.0.1 backend catalog](https://github.com/mudler/LocalAI/blob/v5.0.1/backend/index.yaml) references a mutable tag. The comparison used the resolved digest above. The extracted layer contained 1.40 GB of file data.
 
-The [released MLX VLM adapter](https://github.com/mudler/LocalAI/blob/v5.0.1/backend/python/mlx-vlm/backend.py#L58) passes the requested model directly to MLX VLM. The comparison will check that LocalAI can pass the existing local snapshot path through that field.
-
-1. Verify the server binary checksum and signature and inspect the backend package before executing it.
-2. Run with scratch data directories and a loopback listener. Point the backend at the existing pinned snapshot and record any additional storage required.
-3. Run the text marker and red square tests, then test missing model behavior and offline startup.
-4. Compare cold latency and memory use with direct MLX. Record compatibility, storage and process lifecycle evidence before deciding which future capabilities should use LocalAI.
+Revisit the server comparison when a signed native binary is available. Test loopback binding, cold HTTP latency, model path handling and offline startup before adopting it.
 
 ## Media starter
 
-After the comparison, add one capability at a time. Validate image generation and editing separately, then transcription, multilingual speech and background removal. Evaluate the main language model on the same Mac with a measured memory budget. The [model catalog](models.md) lists candidate artifacts and their revision pins.
+Add one capability at a time using the existing pinned runtime plan. Validate image generation and editing separately, then transcription, multilingual speech and background removal. Evaluate the main language model on the same Mac with a measured memory budget. The [model catalog](models.md) lists candidate artifacts and their revision pins.
 
 ## Production workflows
 
