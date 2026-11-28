@@ -5,6 +5,7 @@ import json
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -127,6 +128,7 @@ def run_chat(
     max_tokens: int = 512,
     image_paths: list[str] | None = None,
     thinking: bool = False,
+    cancel_event: threading.Event | None = None,
 ) -> str:
     model = model_by_id(model_id)
     if "chat" not in model.get("capabilities", []):
@@ -137,6 +139,7 @@ def run_chat(
         max_tokens=max_tokens,
         image_paths=image_paths,
         thinking=thinking,
+        cancel_event=cancel_event,
     )
 
 

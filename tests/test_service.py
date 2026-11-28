@@ -33,6 +33,12 @@ class ServiceTests(unittest.TestCase):
         self.assertIn("/workspace/screenshot.png", command)
         self.assertNotIn("--trust-remote-code", command)
 
+    def test_generation_command_binds_prompts_that_look_like_options(self):
+        command = service.generation_command(Path("/cache/model"), "--help", 8)
+
+        self.assertEqual(command[-1], "--prompt=--help")
+        self.assertNotIn("--help", command[:-1])
+
     def test_input_image_rejects_parent_traversal_and_symlinks(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

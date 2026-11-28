@@ -6,12 +6,14 @@ import threading
 from typing import Any
 
 from .cli import run_chat
-from .service import ToolboxError
+from .service import OperationCancelled, ToolboxError
 
 
 SERVER_NAME = "local-ai-toolbox"
 SERVER_VERSION = "0.1.0"
 TOOL_NAME = "local_chat"
+MODELS = ("qwen35-light",)
+SHUTDOWN_SECONDS = 15
 ALLOWED_ARGUMENTS = {"model", "prompt", "max_tokens", "image_paths", "thinking"}
 WRITE_LOCK = threading.Lock()
 
@@ -50,7 +52,7 @@ def _tool_definition() -> dict[str, Any]:
         "inputSchema": {
             "type": "object",
             "properties": {
-                "model": {"type": "string", "enum": ["qwen35-light"]},
+                "model": {"type": "string", "enum": list(MODELS)},
                 "prompt": {"type": "string", "minLength": 1, "maxLength": 40000},
                 "max_tokens": {"type": "integer", "minimum": 1, "maximum": 1024},
                 "image_paths": {
@@ -75,9 +77,9 @@ def _call_tool(arguments: Any, cancel_event: threading.Event) -> dict[str, Any]:
     prompt = arguments.get("prompt")
     if not isinstance(prompt, str):
         return _text_result("The prompt argument must be a string.", True)
-    model = arguments.get("model", "qwen35-light")
-    if not isinstance(model, str):
-        return _text_result("The model argument must be a string.", True)
+    model = arguments.get("model", MODELS[0])
+    if model not in MODELS:
+        return _text_result(f"The model argument must be one of: {', '.join(MODELS)}.", True)
     max_tokens = arguments.get("max_tokens", 512)
     if type(max_tokens) is not int:
         return _text_result("The max_tokens argument must be an integer.", True)
@@ -94,7 +96,10 @@ def _call_tool(arguments: Any, cancel_event: threading.Event) -> dict[str, Any]:
             max_tokens=max_tokens,
             image_paths=image_paths,
             thinking=thinking,
+            cancel_event=cancel_event,
         )
+    except OperationCancelled:
+        raise
     except ToolboxError as exc:
         return _text_result(str(exc), True)
     return _text_result(output)
@@ -113,6 +118,8 @@ def _handle_tool_request(request_id: Any, params: Any, cancel_event: threading.E
 def _request_worker(request_id: Any, params: Any, cancel_event: threading.Event) -> None:
     try:
         _handle_tool_request(request_id, params, cancel_event)
+    except OperationCancelled:
+        return
     except Exception as exc:
         _rpc_result(request_id, _text_result(f"Local tool failed: {exc}", True))
 
@@ -198,7 +205,7 @@ def main() -> int:
     for _, cancel_event in active.values():
         cancel_event.set()
     for worker, _ in active.values():
-        worker.join(timeout=7)
+        worker.join(timeout=SHUTDOWN_SECONDS)
     return 0
 
 
