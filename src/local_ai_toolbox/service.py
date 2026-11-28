@@ -178,7 +178,7 @@ def generation_command(
     ]
     if image_paths:
         command.extend(["--image", *(str(path) for path in image_paths)])
-    command.extend(["--prompt", prompt])
+    command.append(f"--prompt={prompt}")
     return command
 
 
