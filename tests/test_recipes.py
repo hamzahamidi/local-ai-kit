@@ -13,14 +13,14 @@ class GameAssetRecipeTests(unittest.TestCase):
             destination = Path(directory) / "asset.png"
             scratch_dirs = []
 
-            def generate(model, prompt, output, width, height, seed):
+            def generate(model, prompt, output, width, height, seed, cancel_event=None):
                 self.assertEqual((model, prompt, width, height, seed), ({"id": "gen"}, "Potion", 512, 512, 317))
                 source = Path(output)
                 source.write_bytes(b"generated")
                 scratch_dirs.append(source.parent)
                 return source
 
-            def cutout(model, source, output, *, working_directory, require_transparent_background):
+            def cutout(model, source, output, *, working_directory, require_transparent_background, cancel_event=None):
                 self.assertEqual(model, {"id": "segment"})
                 self.assertEqual(working_directory, Path(source).parent)
                 self.assertTrue(require_transparent_background)
@@ -44,7 +44,7 @@ class GameAssetRecipeTests(unittest.TestCase):
             root = Path(directory)
             destination = root / "asset.png"
 
-            def generate(model, prompt, output, width, height, seed):
+            def generate(model, prompt, output, width, height, seed, cancel_event=None):
                 source = Path(output)
                 source.touch()
                 return source

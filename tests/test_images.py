@@ -27,7 +27,7 @@ class ImageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             destination = Path(directory) / "image.png"
             destination.write_bytes(b"keep")
-            with patch.object(images.subprocess, "run") as run:
+            with patch.object(images, "run_process") as run:
                 with self.assertRaisesRegex(images.ToolboxError, "already exists"):
                     images.run_image({}, "change color", str(destination), 512, 512, 42)
             run.assert_not_called()
@@ -54,7 +54,7 @@ class ImageTests(unittest.TestCase):
                 patch.object(images, "MFLUX_BIN", root),
                 patch.object(images, "resolve_model_snapshot", return_value=root),
                 patch("local_ai_toolbox.service.resource_lock_path", return_value=root / "lock"),
-                patch.object(images.subprocess, "run", side_effect=run),
+                patch.object(images, "run_process", side_effect=run),
             ):
                 with self.assertRaisesRegex(images.ToolboxError, "Image operation failed"):
                     images.run_image({}, "A mug", str(destination), 512, 512, 42)

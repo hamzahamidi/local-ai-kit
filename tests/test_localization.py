@@ -22,7 +22,7 @@ class LocalizationTests(unittest.TestCase):
             }), encoding="utf-8")
             jobs = []
 
-            def speak(model, text, output, voice, seed):
+            def speak(model, text, output, voice, seed, cancel_event=None):
                 jobs.append((model, text, Path(output).relative_to(root).as_posix(), voice, seed))
                 Path(output).write_bytes(b"wav")
 
@@ -68,7 +68,7 @@ class LocalizationTests(unittest.TestCase):
             manifest.write_text('{"version":1,"lines":[{"id":"a","translations":{"en":"one","fr":"deux"}}]}')
             out = root / "out"
 
-            def speak(model, text, output, voice, seed):
+            def speak(model, text, output, voice, seed, cancel_event=None):
                 if text == "one":
                     Path(output).write_bytes(b"keep")
                 else:

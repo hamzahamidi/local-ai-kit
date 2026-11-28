@@ -1,6 +1,7 @@
 import multiprocessing
 import os
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -154,6 +155,46 @@ class ServiceTests(unittest.TestCase):
                     service.run_local_chat(model, "Say hello", max_tokens=8, cancel_event=cancel_event)
 
         self.assertTrue(process.terminated)
+
+    def test_run_process_returns_output_and_raises_on_failure(self):
+        done = service.run_process(["/bin/cat"], input="hello", capture_output=True, text=True, timeout=10)
+        self.assertEqual(done.stdout, "hello")
+        with self.assertRaises(subprocess.CalledProcessError):
+            service.run_process(["/bin/sh", "-c", "exit 3"], timeout=10)
+
+    def test_run_process_terminates_the_child_on_cancel_and_timeout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for kind in ("cancel", "timeout"):
+                pid_file = Path(directory) / f"{kind}.pid"
+                cancel_event = threading.Event()
+                command = ["/bin/sh", "-c", f"echo $$ > {pid_file}; exec sleep 60"]
+                if kind == "cancel":
+                    threading.Timer(0.5, cancel_event.set).start()
+                    expected = service.OperationCancelled
+                else:
+                    expected = subprocess.TimeoutExpired
+                with self.assertRaises(expected):
+                    service.run_process(command, timeout=0.5 if kind == "timeout" else 30, cancel_event=cancel_event)
+                pid = int(pid_file.read_text())
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(pid, 0)
+
+    def test_run_process_keeps_child_output_off_our_stdout(self):
+        code = "from local_ai_toolbox import service; service.run_process(['/bin/echo', 'chatter'], timeout=10)"
+        env = {**os.environ, "PYTHONPATH": str(Path(service.__file__).resolve().parents[1])}
+        done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, timeout=30)
+
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, "")
+        self.assertEqual(done.stderr, "chatter\n")
+
+    def test_run_process_does_not_start_when_already_cancelled(self):
+        cancel_event = threading.Event()
+        cancel_event.set()
+        with patch.object(service.subprocess, "Popen") as popen:
+            with self.assertRaises(service.OperationCancelled):
+                service.run_process(["/bin/true"], timeout=5, cancel_event=cancel_event)
+        popen.assert_not_called()
 
     def test_uninstalled_model_fails_before_starting_a_backend(self):
         model = {"id": "qwen38-main", "status": "not_installed"}

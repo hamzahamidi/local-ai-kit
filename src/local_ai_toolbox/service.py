@@ -225,6 +225,53 @@ def _terminate_owned_process(process: subprocess.Popen[str]) -> tuple[str, str]:
         return process.communicate()
 
 
+def run_process(
+    command: list[str],
+    *,
+    timeout: float,
+    cancel_event: threading.Event | None = None,
+    input: str | None = None,
+    capture_output: bool = False,
+    text: bool | None = None,
+    encoding: str | None = None,
+    cwd: str | Path | None = None,
+    env: dict[str, str] | None = None,
+    check: bool = True,
+) -> subprocess.CompletedProcess:
+    if cancel_event is not None and cancel_event.is_set():
+        raise OperationCancelled("Request was cancelled before the local process started")
+    # Stdout carries the MCP JSON-RPC stream and the CLI result path, so uncaptured child output goes to stderr.
+    process = subprocess.Popen(
+        command, cwd=cwd, env=env, stdin=subprocess.PIPE if input is not None else None,
+        stdout=subprocess.PIPE if capture_output else 2,
+        stderr=subprocess.PIPE if capture_output else None, text=text, encoding=encoding,
+    )
+    deadline = time.monotonic() + timeout
+    pending_input = input
+    try:
+        while True:
+            if cancel_event is not None and cancel_event.is_set():
+                _terminate_owned_process(process)
+                raise OperationCancelled("Request was cancelled")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                _terminate_owned_process(process)
+                raise subprocess.TimeoutExpired(command, timeout)
+            try:
+                stdout, stderr = process.communicate(input=pending_input, timeout=min(0.2, remaining))
+                break
+            except subprocess.TimeoutExpired:
+                pending_input = None
+    except BaseException:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+        raise
+    if check and process.returncode != 0:
+        raise subprocess.CalledProcessError(process.returncode, command, stdout, stderr)
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+
+
 def offline_environment() -> dict[str, str]:
     environment = os.environ.copy()
     for name in (

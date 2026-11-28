@@ -6,28 +6,29 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .service import ROOT, ToolboxError, offline_environment, run_local_chat
+from .service import ROOT, ToolboxError, offline_environment, run_local_chat, run_process
 
 
 MODEL_ID = "qwen38-main"
 MAX_SOURCE_BYTES = 12_000
 
 
-def extract_pdf(source: Path, scratch: Path) -> list[str]:
+def extract_pdf(source: Path, scratch: Path, cancel_event: threading.Event | None = None) -> list[str]:
     swift = shutil.which("swift")
     if not swift:
         raise ToolboxError("PDF extraction requires Swift with macOS PDFKit")
     cache = ROOT / ".cache" / "pdfkit-swift"
     cache.mkdir(parents=True, exist_ok=True)
     try:
-        result = subprocess.run(
+        result = run_process(
             [swift, "-module-cache-path", str(cache),
              str(ROOT / "scripts" / "extract-pdf.swift"), str(source)],
             cwd=scratch, env=offline_environment(), text=True, capture_output=True,
-            check=True, timeout=120,
+            timeout=120, cancel_event=cancel_event,
         )
     except subprocess.TimeoutExpired as exc:
         raise ToolboxError("PDF extraction timed out") from exc
@@ -96,7 +97,9 @@ def literal_markdown(text: str) -> str:
     return re.sub(r"([\\`*_!\[\]~|])", r"\\\1", html.escape(" ".join(text.split()), quote=False))
 
 
-def run_document_review(model: dict, pdf: Path, output: Path) -> Path:
+def run_document_review(
+    model: dict, pdf: Path, output: Path, cancel_event: threading.Event | None = None,
+) -> Path:
     source = pdf.expanduser().resolve(strict=True)
     if source.suffix.lower() != ".pdf" or not source.is_file() or source.stat().st_size > 32 * 1024**2:
         raise ToolboxError("Choose a local PDF file no larger than 32 MiB")
@@ -108,8 +111,8 @@ def run_document_review(model: dict, pdf: Path, output: Path) -> Path:
 
     with TemporaryDirectory(prefix=".ai-kit-document-", dir=destination.parent) as work:
         scratch = Path(work).resolve()
-        pages = extract_pdf(source, scratch)
-        response = run_local_chat(model, summary_prompt(pages), max_tokens=1024)
+        pages = extract_pdf(source, scratch, cancel_event)
+        response = run_local_chat(model, summary_prompt(pages), max_tokens=1024, cancel_event=cancel_event)
         findings = validate_findings(response, pages)
         report = ["# Document review", "", f"Source file: {literal_markdown(source.name)}", ""]
         for finding in findings:
