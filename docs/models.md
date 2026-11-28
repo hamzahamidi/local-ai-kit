@@ -1,6 +1,6 @@
 # Pinned model manifest
 
-Qwen 3.5 9B passed local text and synthetic image smoke tests. FLUX.2 Klein 4B passed separate offline image generation and editing checks. Whisper Large V3 Turbo Q5 produced timestamped offline transcripts in five languages. VoxCPM2 8 bit produced offline speech in the same five languages. The remaining two entries are candidates. Revisions and file sizes were read from the Hugging Face model metadata on 27 November 2026. Sizes use decimal bytes.
+Qwen 3.5 9B passed local text and synthetic image smoke tests. FLUX.2 Klein 4B passed separate offline image generation and editing checks. Whisper Large V3 Turbo Q5 produced timestamped offline transcripts in five languages. VoxCPM2 8 bit produced offline speech in the same five languages. BiRefNet General passed an offline transparent PNG check. The main Qwen model remains a candidate. Revisions and file sizes were read from the Hugging Face model metadata on 27 November 2026. Sizes use decimal bytes.
 
 ## Language and vision, lightweight
 
@@ -75,7 +75,7 @@ The upstream card lists English, French, Arabic, German, and Spanish among 30 su
 * Required side files: .gitattributes, README.md, config.json, preprocessor_config.json
 * Selected snapshot size: 972,673,137 bytes, 0.973 GB, 0.906 GiB
 
-The FP16 alternative file, onnx/model_fp16.onnx, is not selected. The adapter between this Hugging Face ONNX export and rembg has not been exercised. Do not substitute rembg's paid default model. If the pinned export is incompatible, stop and prepare a revised model manifest before downloading another model.
+The explicit rembg adapter passed its offline check using the selected file. The pipeline uses the export's bilinear resizing and fixed scaling, then applies rembg's edge color cleanup. [Background removal results](../benchmarks/birefnet-apple-silicon.md)
 
 ## P0 total
 

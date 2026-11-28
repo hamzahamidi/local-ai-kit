@@ -25,7 +25,9 @@ Transcription produced timestamped offline output in English, French, Arabic, Ge
 
 Speech generation passed five offline sample checks in English, French, Arabic, German, and Spanish. Local Whisper transcribed the intended words in every sample. [Results](../benchmarks/voxcpm2-apple-silicon.md)
 
-Next is background removal. Evaluate the main language model on the same Mac with a measured memory budget. The [model catalog](models.md) lists candidate artifacts and their revision pins.
+Background removal passed an offline product cutout with transparent background and handle opening. [Results](../benchmarks/birefnet-apple-silicon.md)
+
+Evaluate the main language model on the same Mac with a measured memory budget. The [model catalog](models.md) lists its revision and file pins.
 
 ## Production workflows
 

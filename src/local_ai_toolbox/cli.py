@@ -8,6 +8,7 @@ import sys
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .background import MODEL_ID as BACKGROUND_MODEL_ID, run_background_removal
 from .images import MODEL_ID as IMAGE_MODEL_ID, run_image
 from .service import ToolboxError, resource_lock, resolve_model_snapshot, run_local_chat
 from .setup import PROFILE_FILE, apply_profile, hardware, installation_plan, verify_model
@@ -173,6 +174,9 @@ def build_parser() -> argparse.ArgumentParser:
     speech.add_argument("--voice", help="Optional description of a synthetic voice.")
     speech.add_argument("--seed", type=int)
     speech.add_argument("--output", required=True, help="New WAV path in an existing directory.")
+    background = subparsers.add_parser("remove-background", help="Save a local image as a transparent PNG.")
+    background.add_argument("--input", required=True, help="Image inside the current working directory.")
+    background.add_argument("--output", required=True, help="New PNG path in an existing directory.")
     for name, help_text in (
         ("recommend", "Check whether this Mac fits the starter profile."),
         ("plan", "Show the pinned starter installation plan."),
@@ -188,6 +192,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = build_parser().parse_args()
     try:
+        if args.command == "remove-background":
+            print(run_background_removal(model_by_id(BACKGROUND_MODEL_ID), args.input, args.output))
+            return 0
         if args.command == "speak":
             if args.text_file is None:
                 spoken = args.text

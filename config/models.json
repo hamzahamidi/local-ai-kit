@@ -137,8 +137,8 @@
         "onnx/model.onnx",
         "preprocessor_config.json"
       ],
-      "status": "not_installed",
-      "compatibility_note": "The exact ONNX export has not been tested with rembg. Do not substitute its default BRIA model."
+      "status": "verified_operational",
+      "compatibility_note": "The explicit rembg session loads the pinned ONNX export on CPU and uses its published preprocessing settings."
     }
   ]
 }
