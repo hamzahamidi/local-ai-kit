@@ -34,7 +34,8 @@ The starter runs from the checkout. Model files use the Hugging Face cache, incl
 | Localization recipe | Multilingual JSON produced ten offline voiceover clips across five languages. See [manifest and commands](docs/recipes/localization.md). |
 | Subtitles recipe | One offline gameplay transcription produced matching SRT and WebVTT cues. See [recipe and commands](docs/recipes/subtitles.md). |
 | Document review recipe | A local PDF produced a Qwen summary with independently verified page quotations. See [recipe and commands](docs/recipes/document-review.md). |
-| Other hardware profiles, recipe execution, export and restore, upgrades and rollback | Planned |
+| Workstation lifecycle | Export verified pins, plan changes, and restore or roll back in a separate checkout. See [maintenance](docs/maintenance.md). |
+| Other hardware profiles | Awaiting independent results. See [compatibility](docs/compatibility.md). |
 
 On macOS, run `./scripts/verify-offline` to check the cached text and vision workflows with networking denied to the test process.
 

@@ -39,4 +39,10 @@ The subtitles recipe publishes SRT and WebVTT from one local gameplay transcript
 
 The document review recipe extracts local PDF text and cites exact page quotations in its Qwen summary. The offline fixture passed independent quotation and fact checks. [Recipe](recipes/document-review.md) · [Results](../benchmarks/document-review-apple-silicon.md)
 
-Collect hardware and benchmark reports before promoting additional profiles. Add export, restore, upgrades and rollback after the installed state and compatibility contract are stable.
+## Workstation lifecycle
+
+The starter exports verified model and runtime pins. Restore and rollback use a compatible checkout, and upgrade planning compares a saved lock with reviewed pins. [Maintenance](maintenance.md)
+
+## Additional hardware
+
+The compatibility matrix records the reference run for each capability. Additional Apple Silicon memory tiers and Linux profiles await results on those machines. Native LocalAI remains a separate candidate pending a correctly signed server artifact. [Compatibility and reporting](compatibility.md)

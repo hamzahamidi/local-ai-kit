@@ -1,0 +1,50 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -eq 0 ]; then
+    network=
+elif [ "$#" -eq 1 ] && [ "$1" = "--offline" ]; then
+    network=--offline
+else
+    exit 2
+fi
+AI_KIT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$AI_KIT_ROOT"
+scratch="$AI_KIT_ROOT/.local/whisper"
+archive="$scratch/whisper-v1.9.5.tar.gz"
+target="$AI_KIT_ROOT/.venvs/whisper/bin/whisper-cli"
+checksum=be49b097b23e24283c1070e6df34337134757e9be05a6525e3c526d943051adb
+mkdir -p "$scratch"
+if [ ! -f "$archive" ]; then
+    if [ -n "$network" ]; then
+        echo 'Offline restore requires the pinned whisper.cpp source archive in .local/whisper.' >&2
+        exit 2
+    fi
+    gh auth status --hostname github.com >/dev/null
+    temporary="$(mktemp "$scratch/archive.XXXXXX")"
+    trap 'rm -f "$temporary"' EXIT
+    gh api repos/ggml-org/whisper.cpp/tarball/d1be6fde11ac6e0407606b4e42fe72d34add8037 > "$temporary"
+    printf '%s  %s\n' "$checksum" "$temporary" | shasum -a 256 -c -
+    mv "$temporary" "$archive"
+    trap - EXIT
+fi
+printf '%s  %s\n' "$checksum" "$archive" | shasum -a 256 -c -
+work="$(mktemp -d "$scratch/restore.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/source"
+tar -xzf "$archive" -C "$work/source" --strip-components 1
+export UV_CACHE_DIR="$AI_KIT_ROOT/.cache/uv" UV_NO_CONFIG=1
+export GIT_CEILING_DIRECTORIES="$work"
+uv venv ${network:+"$network"} --python "$(command -v python3.11)" "$work/tools"
+uv pip install ${network:+"$network"} --python "$work/tools/bin/python" \
+    --default-index https://pypi.org/simple --only-binary :all: cmake==4.2.3
+cmake="$work/tools/bin/cmake"
+"$cmake" -S "$work/source" -B "$work/build" -DCMAKE_BUILD_TYPE=Release \
+    -DWHISPER_BUILD_COMMIT=d1be6fd \
+    -DBUILD_SHARED_LIBS=OFF -DWHISPER_USE_SYSTEM_GGML=OFF -DWHISPER_BUILD_TESTS=OFF \
+    -DWHISPER_BUILD_SERVER=OFF -DWHISPER_BUILD_EXAMPLES=ON -DWHISPER_BUILD_IS_DEV=OFF \
+    -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON
+"$cmake" --build "$work/build" --target whisper-cli --parallel 6
+"$work/build/bin/whisper-cli" --version
+mkdir -p "$(dirname "$target")"
+ln "$work/build/bin/whisper-cli" "$target"

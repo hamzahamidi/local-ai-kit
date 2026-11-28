@@ -11,6 +11,7 @@ from typing import Any
 from .background import MODEL_ID as BACKGROUND_MODEL_ID, run_background_removal
 from .document_review import MODEL_ID as DOCUMENT_MODEL_ID, run_document_review
 from .images import MODEL_ID as IMAGE_MODEL_ID, run_image
+from .lifecycle import apply_lock, compare_pins, export_installed, read_lock, restore_plan, snapshot_lock, write_lock
 from .localization import run_localization
 from .recipes import run_game_asset
 from .service import ToolboxError, resource_lock, resolve_model_snapshot, run_local_chat
@@ -199,6 +200,19 @@ def build_parser() -> argparse.ArgumentParser:
     document = recipes.add_parser("document-review", help="Summarize a local PDF with page citations.")
     document.add_argument("--input", required=True, type=Path, help="A local PDF with extractable text.")
     document.add_argument("--output", required=True, type=Path, help="New Markdown report path.")
+    export = subparsers.add_parser("export", help="Write a lock for verified local runtimes and model files.")
+    export.add_argument("--output", required=True, type=Path)
+    for name in ("restore", "rollback"):
+        action = subparsers.add_parser(name, help=f"Plan or {name} a pinned workstation in this checkout.")
+        action.add_argument("--input", required=True, type=Path)
+        action.add_argument("--yes", action="store_true", help="Apply the plan. Without this flag, print it.")
+        action.add_argument("--offline", action="store_true", help="Use only cached artifacts.")
+    for name, flag in (("update", "--check"), ("upgrade", "--plan")):
+        action = subparsers.add_parser(name, help="Compare an exported lock with this checkout's pins.")
+        action.add_argument(flag, required=True, action="store_true")
+        action.add_argument("--input", required=True, type=Path)
+        if name == "upgrade":
+            action.add_argument("--output", type=Path, help="New lock path for the proposed pins.")
     for name, help_text in (
         ("recommend", "Check whether this Mac fits the starter profile."),
         ("plan", "Show the pinned starter installation plan."),
@@ -214,6 +228,25 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = build_parser().parse_args()
     try:
+        if args.command in {"export", "restore", "rollback", "update", "upgrade"}:
+            catalog = {model["id"]: model for model in load_registry()["models"]}
+            if args.command == "export":
+                export_installed(catalog, args.output)
+                print(args.output.expanduser().absolute())
+                return 0
+            lock = read_lock(args.input)
+            if args.command in {"restore", "rollback"}:
+                if args.yes:
+                    apply_lock(catalog, lock, args.offline)
+                    print("Pinned workstation verified.")
+                else:
+                    print(json.dumps(restore_plan(catalog, lock), indent=2))
+                return 0
+            target = snapshot_lock(catalog, [model["id"] for model in lock["models"]])
+            print(json.dumps(compare_pins(lock, target), indent=2))
+            if args.command == "upgrade" and args.output:
+                write_lock(args.output, target)
+            return 0
         if args.command == "run" and args.recipe == "document-review":
             print(run_document_review(model_by_id(DOCUMENT_MODEL_ID), args.input, args.output))
             return 0

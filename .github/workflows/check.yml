@@ -15,4 +15,5 @@ jobs:
           python-version: "3.11"
       - run: PYTHONPATH=src python3 -m unittest discover -s tests -v
       - run: sh -n bootstrap.sh && sh -n scripts/ai-kit && sh -n scripts/ai-kit-mcp && sh -n scripts/verify-offline
+      - run: sh -n scripts/install-whisper
       - run: ./bootstrap.sh --json && ./scripts/ai-kit plan
