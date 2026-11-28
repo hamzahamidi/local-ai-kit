@@ -23,7 +23,9 @@ Image generation and image editing passed separate offline checks using the pinn
 
 Transcription produced timestamped offline output in English, French, Arabic, German, and Spanish. Arabic cues can span long pauses. [Results](../benchmarks/whisper-apple-silicon.md)
 
-Next is multilingual speech generation, followed by background removal. Evaluate the main language model on the same Mac with a measured memory budget. The [model catalog](models.md) lists candidate artifacts and their revision pins.
+Speech generation passed five offline sample checks in English, French, Arabic, German, and Spanish. Local Whisper transcribed the intended words in every sample. [Results](../benchmarks/voxcpm2-apple-silicon.md)
+
+Next is background removal. Evaluate the main language model on the same Mac with a measured memory budget. The [model catalog](models.md) lists candidate artifacts and their revision pins.
 
 ## Production workflows
 

@@ -27,7 +27,8 @@ The starter runs from the checkout. Model files use the Hugging Face cache, incl
 | Agent tools | Claude Code and Codex both invoked stdio MCP with temporary client settings. |
 | Image generation and editing | Separate offline smoke tests pass with FLUX.2 Klein 4B. See [setup and commands](docs/images.md). |
 | Transcription | Five language samples produced timestamped offline output. See [commands and subtitle timing limits](docs/transcription.md). |
-| Speech generation, background removal | Candidate entries in the catalog |
+| Speech generation | Five offline WAV samples matched their prompts in the local transcription check. See [setup and commands](docs/speech.md). |
+| Background removal | Candidate entry in the catalog |
 | Other hardware profiles, recipe execution, export and restore, upgrades and rollback | Planned |
 
 On macOS, run `./scripts/verify-offline` to check the cached text and vision workflows with networking denied to the test process.

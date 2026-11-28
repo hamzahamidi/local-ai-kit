@@ -1,6 +1,6 @@
 # Pinned model manifest
 
-Qwen 3.5 9B passed local text and synthetic image smoke tests. FLUX.2 Klein 4B passed separate offline image generation and editing checks. Whisper Large V3 Turbo Q5 produced timestamped offline transcripts in five languages. The remaining three entries are candidates. Revisions and file sizes were read from the Hugging Face model metadata on 27 November 2026. Sizes use decimal bytes.
+Qwen 3.5 9B passed local text and synthetic image smoke tests. FLUX.2 Klein 4B passed separate offline image generation and editing checks. Whisper Large V3 Turbo Q5 produced timestamped offline transcripts in five languages. VoxCPM2 8 bit produced offline speech in the same five languages. The remaining two entries are candidates. Revisions and file sizes were read from the Hugging Face model metadata on 27 November 2026. Sizes use decimal bytes.
 
 ## Language and vision, lightweight
 
@@ -62,7 +62,7 @@ Only this checkpoint is selected. Other checkpoints and optional Core ML encoder
 * Total snapshot: 3,226,617,581 bytes, 3.227 GB, 3.005 GiB
 * Required files: .gitattributes, README.md, config.json, model.safetensors, special_tokens_map.json, test_en.wav, test_id.wav, tokenizer.json, tokenizer_config.json
 
-The upstream card lists English, French, Arabic, German, and Spanish among 30 supported languages. The MLX conversion card labels six languages while its body repeats the 30 language claim. Actual generation and language quality remain unverified for all five required languages.
+The upstream card lists English, French, Arabic, German, and Spanish among 30 supported languages. The MLX conversion passed one offline sample in each of the five required languages. [Speech benchmark](../benchmarks/voxcpm2-apple-silicon.md)
 
 ## Background removal
 

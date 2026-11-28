@@ -32,7 +32,7 @@ class RegistryTests(unittest.TestCase):
             self.assertTrue(model["files"])
         statuses = {model["id"]: model["status"] for model in models}
         verified = {model_id for model_id, status in statuses.items() if status == "verified_operational"}
-        self.assertEqual(verified, {"qwen35-light", "flux2-klein-4b", "whisper-large-v3-turbo-q5"})
+        self.assertEqual(verified, {"qwen35-light", "flux2-klein-4b", "whisper-large-v3-turbo-q5", "voxcpm2-8bit"})
         self.assertTrue(all(status == "not_installed" for model_id, status in statuses.items() if model_id not in verified))
 
     def test_loader_rejects_duplicate_ids(self):
