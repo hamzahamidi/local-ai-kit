@@ -10,6 +10,7 @@ from typing import Any
 
 from .background import MODEL_ID as BACKGROUND_MODEL_ID, run_background_removal
 from .images import MODEL_ID as IMAGE_MODEL_ID, run_image
+from .localization import run_localization
 from .recipes import run_game_asset
 from .service import ToolboxError, resource_lock, resolve_model_snapshot, run_local_chat
 from .setup import PROFILE_FILE, apply_profile, hardware, installation_plan, verify_model
@@ -186,6 +187,9 @@ def build_parser() -> argparse.ArgumentParser:
     game_asset.add_argument("--width", type=int, default=512)
     game_asset.add_argument("--height", type=int, default=512)
     game_asset.add_argument("--seed", type=int, default=42)
+    localization = recipes.add_parser("localization", help="Generate localized WAV voiceovers from a JSON manifest.")
+    localization.add_argument("--input", required=True, type=Path, help="UTF-8 multilingual JSON manifest.")
+    localization.add_argument("--output-dir", required=True, type=Path, help="New directory for the voiceover bundle.")
     for name, help_text in (
         ("recommend", "Check whether this Mac fits the starter profile."),
         ("plan", "Show the pinned starter installation plan."),
@@ -206,6 +210,9 @@ def main() -> int:
                 model_by_id(IMAGE_MODEL_ID), model_by_id(BACKGROUND_MODEL_ID),
                 args.prompt, args.output, args.width, args.height, args.seed,
             ))
+            return 0
+        if args.command == "run" and args.recipe == "localization":
+            print(run_localization(model_by_id(SPEECH_MODEL_ID), args.input, args.output_dir))
             return 0
         if args.command == "remove-background":
             print(run_background_removal(model_by_id(BACKGROUND_MODEL_ID), args.input, args.output))

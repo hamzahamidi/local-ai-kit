@@ -33,4 +33,6 @@ The main Qwen3.8 27B model passed offline text and vision checks. It retrieved t
 
 The first game asset recipe combines FLUX.2 generation and BiRefNet cutouts in one command. An offline inventory icon passed alpha and edge checks. [Recipe](recipes/game-asset.md) · [Results](../benchmarks/game-asset-apple-silicon.md)
 
-Add recipes for localization, subtitles and document work after their individual operations are verified. Collect hardware and benchmark reports before promoting additional profiles. Add export, restore, upgrades and rollback after the installed state and compatibility contract are stable.
+The localization recipe generates voiceovers from supplied multilingual JSON. Ten offline clips passed format and transcript checks across five languages. [Recipe](recipes/localization.md) · [Results](../benchmarks/localization-apple-silicon.md)
+
+Add recipes for subtitles and document work after their individual operations are verified. Collect hardware and benchmark reports before promoting additional profiles. Add export, restore, upgrades and rollback after the installed state and compatibility contract are stable.

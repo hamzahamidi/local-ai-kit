@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "seed": 42,
+  "voices": {
+    "en": "A clear, friendly adult speaking natural English at a moderate pace.",
+    "fr": "Une voix adulte et claire, en français, avec un débit naturel et modéré.",
+    "ar": "صوت واضح لشخص بالغ يتحدث العربية الفصحى بسرعة معتدلة وطبيعية.",
+    "de": "Eine klare erwachsene Stimme, die natürlich und in mäßigem Tempo Deutsch spricht.",
+    "es": "Una voz adulta y clara que habla español a un ritmo natural y moderado."
+  },
+  "lines": [
+    {
+      "id": "market-ready",
+      "translations": {
+        "en": "The blue lantern is ready for the evening market.",
+        "fr": "La lanterne bleue est prête pour le marché du soir.",
+        "ar": "المصباح الأزرق جاهز لسوق المساء.",
+        "de": "Die blaue Laterne ist bereit für den Abendmarkt.",
+        "es": "La linterna azul está lista para el mercado de la tarde."
+      }
+    },
+    {
+      "id": "old-bridge",
+      "translations": {
+        "en": "Follow the river to the old bridge.",
+        "fr": "Suis la rivière jusqu’au vieux pont.",
+        "ar": "سِرْ بمحاذاة النهر حتى تصل إلى الجسر القديم.",
+        "de": "Folge dem Fluss bis zur alten Brücke.",
+        "es": "Sigue el río hasta el puente viejo."
+      }
+    }
+  ]
+}

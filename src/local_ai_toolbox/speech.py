@@ -48,21 +48,32 @@ def validate_wav(path: Path) -> None:
         raise ToolboxError("Speech output is not a valid WAV") from exc
 
 
-def run_speech(model: dict, text: str, output: str, voice: str | None, seed: int | None) -> Path:
-    if not text.strip() or len(text) > 1000 or "\x00" in text:
+def validate_speech_request(text: str, voice: str | None, seed: int | None) -> None:
+    if not isinstance(text, str) or not text.strip() or len(text) > 1000 or "\x00" in text:
         raise ToolboxError("Speech text must contain 1 to 1,000 characters")
-    if voice is not None and (not voice.strip() or len(voice) > 300 or any(char in voice for char in "\x00()")):
+    if voice is not None and (
+        not isinstance(voice, str) or not voice.strip() or len(voice) > 300
+        or any(char in voice for char in "\x00()")
+    ):
         raise ToolboxError("Choose a voice description from 1 to 300 characters without parentheses")
-    if seed is not None and not 0 <= seed <= 2**32 - 1:
+    if seed is not None and (type(seed) is not int or not 0 <= seed <= 2**32 - 1):
         raise ToolboxError("Speech seed must be between 0 and 4294967295")
+
+
+def speech_checkpoint(model: dict) -> Path:
+    if not MLX_PYTHON.is_file():
+        raise ToolboxError("The pinned MLX Audio environment is unavailable")
+    return resolve_model_snapshot(model)
+
+
+def run_speech(model: dict, text: str, output: str, voice: str | None, seed: int | None) -> Path:
+    validate_speech_request(text, voice, seed)
     destination = Path(output).expanduser().absolute()
     if destination.suffix.lower() != ".wav" or not destination.parent.is_dir():
         raise ToolboxError("Choose a WAV output path in an existing directory")
     if destination.exists() or destination.is_symlink():
         raise ToolboxError(f"Output already exists: {destination}")
-    if not MLX_PYTHON.is_file():
-        raise ToolboxError("The pinned MLX Audio environment is unavailable")
-    snapshot = resolve_model_snapshot(model)
+    snapshot = speech_checkpoint(model)
     request = json.dumps({"text": text, "voice": voice, "seed": seed}, ensure_ascii=False)
     env = offline_environment()
     env.pop("PYTHONPATH", None)
