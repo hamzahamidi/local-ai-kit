@@ -55,7 +55,7 @@
         "video_preprocessor_config.json",
         "vocab.json"
       ],
-      "status": "not_installed"
+      "status": "verified_operational"
     },
     {
       "id": "flux2-klein-4b",

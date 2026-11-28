@@ -27,7 +27,7 @@ Speech generation passed five offline sample checks in English, French, Arabic, 
 
 Background removal passed an offline product cutout with transparent background and handle opening. [Results](../benchmarks/birefnet-apple-silicon.md)
 
-Evaluate the main language model on the same Mac with a measured memory budget. The [model catalog](models.md) lists its revision and file pins.
+The main Qwen3.8 27B model passed offline text and vision checks. It retrieved the expected marker at 16K and then at 32K with no additional swap writes. The ordinary profile remains at 16K. [Benchmark](../benchmarks/qwen38-apple-silicon.md)
 
 ## Production workflows
 

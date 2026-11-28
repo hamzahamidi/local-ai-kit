@@ -1,6 +1,6 @@
 # Pinned model manifest
 
-Qwen 3.5 9B passed local text and synthetic image smoke tests. FLUX.2 Klein 4B passed separate offline image generation and editing checks. Whisper Large V3 Turbo Q5 produced timestamped offline transcripts in five languages. VoxCPM2 8 bit produced offline speech in the same five languages. BiRefNet General passed an offline transparent PNG check. The main Qwen model remains a candidate. Revisions and file sizes were read from the Hugging Face model metadata on 27 November 2026. Sizes use decimal bytes.
+Both Qwen models passed offline text and vision checks, including a nearly full 16K workload on the 27B model. FLUX.2 Klein 4B passed separate offline image generation and editing checks. Whisper Large V3 Turbo Q5 produced timestamped offline transcripts in five languages. VoxCPM2 8 bit produced offline speech in the same five languages. BiRefNet General passed an offline transparent PNG check. Sizes use decimal bytes.
 
 ## Language and vision, lightweight
 
@@ -24,7 +24,7 @@ Qwen 3.5 9B passed local text and synthetic image smoke tests. FLUX.2 Klein 4B p
 * Total snapshot: 16,074,310,928 bytes, 16.074 GB, 14.970 GiB
 * Required files: .gitattributes, README.md, chat_template.jinja, config.json, generation_config.json, model-00001-of-00003.safetensors, model-00002-of-00003.safetensors, model-00003-of-00003.safetensors, model.safetensors.index.json, preprocessor_config.json, processor_config.json, tokenizer.json, tokenizer_config.json, video_preprocessor_config.json, vocab.json
 
-The conversion cards identify the corresponding Qwen upstream models. The 9B model is used first. The 27B model is downloaded only after the first inference slice passes and the approved P0 sequence reaches the main model.
+The 9B model remains the default. Use the 27B model explicitly for larger reasoning and vision tasks. [Setup and benchmark procedure](qwen-main.md)
 
 ## Image generation and editing
 

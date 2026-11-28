@@ -24,6 +24,7 @@ The starter runs from the checkout. Model files use the Hugging Face cache, incl
 | Area | Status |
 | --- | --- |
 | Text and image understanding | Reference smoke tests pass with Qwen 3.5 9B on an M5 Pro with 48 GiB |
+| Main language and vision model | Qwen3.8 27B passed offline text, vision, and a nearly full 16K context check. See [setup and commands](docs/qwen-main.md). |
 | Agent tools | Claude Code and Codex both invoked stdio MCP with temporary client settings. |
 | Image generation and editing | Separate offline smoke tests pass with FLUX.2 Klein 4B. See [setup and commands](docs/images.md). |
 | Transcription | Five language samples produced timestamped offline output. See [commands and subtitle timing limits](docs/transcription.md). |
