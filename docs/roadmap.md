@@ -31,4 +31,6 @@ The main Qwen3.8 27B model passed offline text and vision checks. It retrieved t
 
 ## Production workflows
 
-Add composable recipes for game assets, localization, subtitles and document work after their individual operations are verified. Collect hardware and benchmark reports before promoting additional profiles. Add export, restore, upgrades and rollback after the installed state and compatibility contract are stable.
+The first game asset recipe combines FLUX.2 generation and BiRefNet cutouts in one command. An offline inventory icon passed alpha and edge checks. [Recipe](recipes/game-asset.md) · [Results](../benchmarks/game-asset-apple-silicon.md)
+
+Add recipes for localization, subtitles and document work after their individual operations are verified. Collect hardware and benchmark reports before promoting additional profiles. Add export, restore, upgrades and rollback after the installed state and compatibility contract are stable.

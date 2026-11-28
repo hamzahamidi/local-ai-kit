@@ -10,6 +10,7 @@ from typing import Any
 
 from .background import MODEL_ID as BACKGROUND_MODEL_ID, run_background_removal
 from .images import MODEL_ID as IMAGE_MODEL_ID, run_image
+from .recipes import run_game_asset
 from .service import ToolboxError, resource_lock, resolve_model_snapshot, run_local_chat
 from .setup import PROFILE_FILE, apply_profile, hardware, installation_plan, verify_model
 from .speech import MODEL_ID as SPEECH_MODEL_ID, run_speech
@@ -177,6 +178,14 @@ def build_parser() -> argparse.ArgumentParser:
     background = subparsers.add_parser("remove-background", help="Save a local image as a transparent PNG.")
     background.add_argument("--input", required=True, help="Image inside the current working directory.")
     background.add_argument("--output", required=True, help="New PNG path in an existing directory.")
+    recipe = subparsers.add_parser("run", help="Run a local production recipe.")
+    recipes = recipe.add_subparsers(dest="recipe", required=True)
+    game_asset = recipes.add_parser("game-asset", help="Generate an isolated game asset as a transparent PNG.")
+    game_asset.add_argument("--prompt", required=True)
+    game_asset.add_argument("--output", required=True, help="New PNG path in an existing directory.")
+    game_asset.add_argument("--width", type=int, default=512)
+    game_asset.add_argument("--height", type=int, default=512)
+    game_asset.add_argument("--seed", type=int, default=42)
     for name, help_text in (
         ("recommend", "Check whether this Mac fits the starter profile."),
         ("plan", "Show the pinned starter installation plan."),
@@ -192,6 +201,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = build_parser().parse_args()
     try:
+        if args.command == "run" and args.recipe == "game-asset":
+            print(run_game_asset(
+                model_by_id(IMAGE_MODEL_ID), model_by_id(BACKGROUND_MODEL_ID),
+                args.prompt, args.output, args.width, args.height, args.seed,
+            ))
+            return 0
         if args.command == "remove-background":
             print(run_background_removal(model_by_id(BACKGROUND_MODEL_ID), args.input, args.output))
             return 0

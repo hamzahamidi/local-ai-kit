@@ -20,22 +20,41 @@ MODEL_ID = "birefnet-general-onnx"
 REMBG_PYTHON = ROOT / ".venvs" / "rembg" / "bin" / "python"
 
 
-def run_background_removal(model: dict, source: str, output: str) -> Path:
-    image = resolve_input_image(source)
+def background_output_path(output: str) -> Path:
     destination = Path(output).expanduser().absolute()
     if destination.suffix.lower() != ".png" or not destination.parent.is_dir():
         raise ToolboxError("Choose a PNG output path in an existing directory")
     if destination.exists() or destination.is_symlink():
         raise ToolboxError(f"Output already exists: {destination}")
+    return destination
+
+
+def background_checkpoint(model: dict) -> Path:
     if not REMBG_PYTHON.is_file():
         raise ToolboxError("The pinned rembg environment is unavailable")
-    checkpoint = resolve_model_snapshot(model) / "onnx" / "model.onnx"
+    return resolve_model_snapshot(model) / "onnx" / "model.onnx"
+
+
+def run_background_removal(
+    model: dict,
+    source: str,
+    output: str,
+    *,
+    working_directory: Path | None = None,
+    require_transparent_background: bool = False,
+) -> Path:
+    image = resolve_input_image(source, working_directory)
+    destination = background_output_path(output)
+    checkpoint = background_checkpoint(model)
+    command = [str(REMBG_PYTHON), "-m", "local_ai_toolbox.background", str(checkpoint), str(image)]
+    if require_transparent_background:
+        command.append("--require-transparent-background")
     env = offline_environment()
     env["PYTHONPATH"] = str(ROOT / "src")
     with resource_lock(), tempfile.TemporaryDirectory(prefix=".ai-kit-cutout-", dir=destination.parent) as work:
         try:
             subprocess.run(
-                [str(REMBG_PYTHON), "-m", "local_ai_toolbox.background", str(checkpoint), str(image)],
+                command,
                 cwd=work, env=env, check=True, timeout=600,
             )
             os.link(Path(work) / "cutout.png", destination)
@@ -48,7 +67,7 @@ def run_background_removal(model: dict, source: str, output: str) -> Path:
     return destination
 
 
-def write_cutout(checkpoint: Path, source: Path) -> None:
+def write_cutout(checkpoint: Path, source: Path, require_transparent_background: bool = False) -> None:
     import numpy as np
     import onnxruntime as ort
     from PIL import Image, ImageChops, ImageOps
@@ -86,6 +105,8 @@ def write_cutout(checkpoint: Path, source: Path) -> None:
     low, high = alpha.getextrema()
     if low == high:
         raise ToolboxError("Background removal returned no usable alpha separation")
+    if require_transparent_background and (low != 0 or high < 250):
+        raise ToolboxError("Game asset requires fully transparent background pixels and a nearly opaque foreground")
     cutout.info.clear()
     cutout.save("cutout.png", format="PNG")
     with Image.open("cutout.png") as validated:
@@ -96,6 +117,9 @@ def write_cutout(checkpoint: Path, source: Path) -> None:
 
 if __name__ == "__main__":
     try:
-        write_cutout(Path(sys.argv[1]), Path(sys.argv[2]))
+        write_cutout(
+            Path(sys.argv[1]), Path(sys.argv[2]),
+            require_transparent_background=sys.argv[3:] == ["--require-transparent-background"],
+        )
     except (ToolboxError, OSError) as exc:
         raise SystemExit(str(exc)) from exc

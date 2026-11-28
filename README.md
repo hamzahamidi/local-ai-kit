@@ -30,6 +30,7 @@ The starter runs from the checkout. Model files use the Hugging Face cache, incl
 | Transcription | Five language samples produced timestamped offline output. See [commands and subtitle timing limits](docs/transcription.md). |
 | Speech generation | Five offline WAV samples matched their prompts in the local transcription check. See [setup and commands](docs/speech.md). |
 | Background removal | Offline transparent PNG verified with BiRefNet and rembg. See [setup and commands](docs/background-removal.md). |
+| Game asset recipe | FLUX.2 and BiRefNet produced a transparent inventory icon offline. See [recipe and commands](docs/recipes/game-asset.md). |
 | Other hardware profiles, recipe execution, export and restore, upgrades and rollback | Planned |
 
 On macOS, run `./scripts/verify-offline` to check the cached text and vision workflows with networking denied to the test process.
