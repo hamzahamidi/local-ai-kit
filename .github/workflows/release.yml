@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify tag and build workstation lock
+        env:
+          PYTHONPATH: src
+        run: |
+          python3.11 - <<'PY'
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          from local_ai_toolbox.cli import load_registry
+          from local_ai_toolbox.lifecycle import snapshot_lock, write_lock
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version) or tag != f"v{version}":
+              raise SystemExit(f"Release tag {tag} must match stable package version {version}")
+
+          catalog = {model["id"]: model for model in load_registry()["models"]}
+          write_lock(Path("workstation.lock.json"), snapshot_lock(catalog, list(catalog)))
+          PY
+      - name: Run unit checks
+        run: PYTHONPATH=src python3.11 -m unittest discover -s tests
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" workstation.lock.json \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag

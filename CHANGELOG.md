@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.0
 
 * Adds an Apple Silicon starter profile and a version-pinned MLX environment.
 * Adds hardware detection, model installation planning and checksum verification.

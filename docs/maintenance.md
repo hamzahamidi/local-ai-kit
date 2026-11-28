@@ -1,5 +1,19 @@
 # Workstation maintenance
 
+## Install from a release
+
+Install Python 3.11, uv, FFmpeg, and the Xcode command line tools. The full profile builds Whisper from a pinned source archive, fetched through an authenticated GitHub CLI. Choose a tag from [GitHub Releases](https://github.com/hamzahamidi/local-ai-kit/releases) and use the workstation lock attached to that release.
+
+```sh
+tag=v0.1.0
+git clone --branch "$tag" --single-branch git@github.com:hamzahamidi/local-ai-kit.git
+cd local-ai-kit
+mkdir -p .local
+gh release download "$tag" --pattern workstation.lock.json --dir .local
+./scripts/ai-kit restore --input .local/workstation.lock.json --yes
+./scripts/verify-offline
+```
+
 ## Back up verified pins
 
 ```sh

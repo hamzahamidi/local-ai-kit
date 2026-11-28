@@ -19,6 +19,8 @@ The plan prints the selected revision and a storage estimate. Applying it instal
 
 The starter runs from the checkout. Model files use the Hugging Face cache, including an explicit `HF_HUB_CACHE` or `HF_HOME` if set. Keep private configuration, inputs and outputs in ignored `.local/` or outside the checkout.
 
+To install all six snapshots and four runtimes from a published tag, follow [the release install instructions](docs/maintenance.md#install-from-a-release).
+
 ## Scope
 
 | Area | Status |
