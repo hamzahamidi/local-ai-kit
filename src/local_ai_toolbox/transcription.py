@@ -66,6 +66,42 @@ def render_transcript(transcript: dict, suffix: str) -> str:
     return ("" if srt else "WEBVTT\n\n") + "\n".join(cues)
 
 
+def transcribe_media(
+    model: dict, source: Path, language: str, root: Path, *, preserve_timeline: bool = False,
+) -> dict:
+    if not WHISPER_CLI.is_file():
+        raise ToolboxError("The pinned whisper.cpp runtime is unavailable")
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise ToolboxError("FFmpeg is required to prepare transcription audio")
+
+    name, = model["files"]
+    checkpoint = resolve_model_snapshot(model) / name
+    env = offline_environment()
+    wav = root / "audio.wav"
+    json_path = root / "whisper.json"
+    timeline = ["-copyts", "-start_at_zero"] if preserve_timeline else []
+    sync = ["-af", "aresample=async=1:first_pts=0"] if preserve_timeline else []
+    try:
+        subprocess.run(
+            [ffmpeg, "-nostdin", "-v", "error", "-protocol_whitelist", "file", *timeline,
+             "-i", str(source), "-map", "0:a:0", "-vn", *sync, "-ac", "1", "-ar", "16000",
+             "-c:a", "pcm_s16le", str(wav)],
+            env=env, check=True, timeout=1800,
+        )
+        with resource_lock():
+            subprocess.run(
+                [str(WHISPER_CLI), "--model", str(checkpoint), "--file", str(wav),
+                 "--language", language, "--output-json", "--output-file", str(json_path.with_suffix(""))],
+                env=env, check=True, timeout=3600,
+            )
+        return parse_transcript(json_path.read_text(encoding="utf-8"), language)
+    except subprocess.TimeoutExpired as exc:
+        raise ToolboxError("Transcription timed out") from exc
+    except subprocess.CalledProcessError as exc:
+        raise ToolboxError(f"Transcription failed in {Path(exc.cmd[0]).name} (exit {exc.returncode})") from exc
+
+
 def run_transcription(model: dict, audio: str, output: str, language: str) -> Path:
     source = Path(audio).expanduser().resolve(strict=True)
     if source.suffix.lower() not in AUDIO_SUFFIXES or not source.is_file():
@@ -76,40 +112,13 @@ def run_transcription(model: dict, audio: str, output: str, language: str) -> Pa
         raise ToolboxError("Choose a JSON, SRT, VTT or TXT output path in an existing directory")
     if destination.exists() or destination.is_symlink():
         raise ToolboxError(f"Output already exists: {destination}")
-    if not WHISPER_CLI.is_file():
-        raise ToolboxError("The pinned whisper.cpp runtime is unavailable")
-    ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg:
-        raise ToolboxError("FFmpeg is required to prepare transcription audio")
-
-    name, = model["files"]
-    checkpoint = resolve_model_snapshot(model) / name
-    env = offline_environment()
     with tempfile.TemporaryDirectory(prefix=".ai-kit-transcribe-", dir=destination.parent) as work:
         root = Path(work)
-        wav = root / "audio.wav"
-        json_path = root / "whisper.json"
+        transcript = transcribe_media(model, source, language, root)
+        staged = root / "output"
+        staged.write_text(render_transcript(transcript, suffix), encoding="utf-8")
         try:
-            subprocess.run(
-                [ffmpeg, "-nostdin", "-v", "error", "-protocol_whitelist", "file",
-                 "-i", str(source), "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "16000",
-                 "-c:a", "pcm_s16le", str(wav)],
-                env=env, check=True, timeout=1800,
-            )
-            with resource_lock():
-                subprocess.run(
-                    [str(WHISPER_CLI), "--model", str(checkpoint), "--file", str(wav),
-                     "--language", language, "--output-json", "--output-file", str(json_path.with_suffix(""))],
-                    env=env, check=True, timeout=3600,
-                )
-            transcript = parse_transcript(json_path.read_text(encoding="utf-8"), language)
-            staged = root / "output"
-            staged.write_text(render_transcript(transcript, suffix), encoding="utf-8")
             os.link(staged, destination)
-        except subprocess.TimeoutExpired as exc:
-            raise ToolboxError("Transcription timed out") from exc
-        except subprocess.CalledProcessError as exc:
-            raise ToolboxError(f"Transcription failed in {Path(exc.cmd[0]).name} (exit {exc.returncode})") from exc
         except FileExistsError as exc:
             raise ToolboxError(f"Output already exists: {destination}") from exc
     return destination

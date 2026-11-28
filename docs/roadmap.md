@@ -35,4 +35,6 @@ The first game asset recipe combines FLUX.2 generation and BiRefNet cutouts in o
 
 The localization recipe generates voiceovers from supplied multilingual JSON. Ten offline clips passed format and transcript checks across five languages. [Recipe](recipes/localization.md) · [Results](../benchmarks/localization-apple-silicon.md)
 
-Add recipes for subtitles and document work after their individual operations are verified. Collect hardware and benchmark reports before promoting additional profiles. Add export, restore, upgrades and rollback after the installed state and compatibility contract are stable.
+The subtitles recipe publishes SRT and WebVTT from one local gameplay transcription. Both formats passed checks against a clip with known commentary timing. [Recipe](recipes/subtitles.md) · [Results](../benchmarks/subtitles-apple-silicon.md)
+
+Add a document recipe after its individual operations are verified. Collect hardware and benchmark reports before promoting additional profiles. Add export, restore, upgrades and rollback after the installed state and compatibility contract are stable.

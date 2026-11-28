@@ -15,6 +15,7 @@ from .recipes import run_game_asset
 from .service import ToolboxError, resource_lock, resolve_model_snapshot, run_local_chat
 from .setup import PROFILE_FILE, apply_profile, hardware, installation_plan, verify_model
 from .speech import MODEL_ID as SPEECH_MODEL_ID, run_speech
+from .subtitles import run_subtitles
 from .transcription import LANGUAGES, MODEL_ID as WHISPER_MODEL_ID, WHISPER_CLI, run_transcription
 
 
@@ -190,6 +191,10 @@ def build_parser() -> argparse.ArgumentParser:
     localization = recipes.add_parser("localization", help="Generate localized WAV voiceovers from a JSON manifest.")
     localization.add_argument("--input", required=True, type=Path, help="UTF-8 multilingual JSON manifest.")
     localization.add_argument("--output-dir", required=True, type=Path, help="New directory for the voiceover bundle.")
+    subtitles = recipes.add_parser("subtitles", help="Create SRT and WebVTT from one local video or audio file.")
+    subtitles.add_argument("--input", required=True, type=Path, help="Local gameplay capture or audio file.")
+    subtitles.add_argument("--output-dir", required=True, type=Path, help="New directory for both subtitle files.")
+    subtitles.add_argument("--language", choices=LANGUAGES, default="auto")
     for name, help_text in (
         ("recommend", "Check whether this Mac fits the starter profile."),
         ("plan", "Show the pinned starter installation plan."),
@@ -213,6 +218,12 @@ def main() -> int:
             return 0
         if args.command == "run" and args.recipe == "localization":
             print(run_localization(model_by_id(SPEECH_MODEL_ID), args.input, args.output_dir))
+            return 0
+        if args.command == "run" and args.recipe == "subtitles":
+            for subtitle in run_subtitles(
+                model_by_id(WHISPER_MODEL_ID), args.input, args.output_dir, args.language,
+            ):
+                print(subtitle)
             return 0
         if args.command == "remove-background":
             print(run_background_removal(model_by_id(BACKGROUND_MODEL_ID), args.input, args.output))
