@@ -20,7 +20,22 @@ from typing import Callable
 
 from .service import ROOT, ToolboxError
 
-CATEGORIES = ("classify", "extract", "rewrite", "arithmetic", "vision")
+CATEGORIES = ("classify", "extract", "question", "rewrite", "vision", "document", "code", "arithmetic")
+TABLE_ROWS = (
+    ("Bulk tagging or extraction", ("classify", "extract")),
+    ("Short question or small rewrite", ("question", "rewrite")),
+    ("Image question", ("vision",)),
+    ("PDF review", ("document",)),
+    ("Code, planning, multi-step reasoning", ("code", "arithmetic")),
+)
+MEDIA_ROWS = (
+    ("Generate or edit an image", "13.0 to 14.1 s", "flux2-apple-silicon.md"),
+    ("Transparent game icon or background removal", "6.6 to 11.5 s", "game-asset-apple-silicon.md"),
+    ("Voiceovers, 10 lines in 5 languages", "16.2 s", "localization-apple-silicon.md"),
+    ("Transcription and subtitles", "0.7 to 7.1 s", "whisper-apple-silicon.md"),
+)
+LOCAL_MIN_PASS_RATE = 90
+LOCAL_MAX_GAP = 5
 LABELS = ("billing", "bug", "feature", "account")
 COLORS = {
     "red": (220, 30, 30),
@@ -115,10 +130,96 @@ def _vision(rng: random.Random, index: int) -> Task:
     return Task("vision", f"vision-{index:02d}", prompt, color, solid_png(64, 64, COLORS[color]))
 
 
-GENERATORS: dict[str, Callable[[random.Random, int], Task]] = {
-    "classify": _classify, "extract": _extract, "rewrite": _rewrite,
-    "arithmetic": _arithmetic, "vision": _vision,
+CAPITALS = {
+    "France": "Paris", "Japan": "Tokyo", "Canada": "Ottawa", "Kenya": "Nairobi", "Peru": "Lima",
+    "Norway": "Oslo", "Egypt": "Cairo", "Australia": "Canberra", "Portugal": "Lisbon", "Morocco": "Rabat",
+    "Germany": "Berlin", "Chile": "Santiago", "Ireland": "Dublin", "Vietnam": "Hanoi", "Greece": "Athens",
+    "Poland": "Warsaw", "Austria": "Vienna", "Cuba": "Havana", "Finland": "Helsinki", "Spain": "Madrid",
 }
+
+
+def _question(rng: random.Random, index: int) -> Task:
+    country = list(CAPITALS)[index % len(CAPITALS)]
+    prompt = f"What is the capital city of {country}? Answer with only the city name."
+    return Task("question", f"question-{index:02d}", prompt, CAPITALS[country].lower())
+
+
+def _document(rng: random.Random, index: int) -> Task:
+    trial = rng.randint(12, 60)
+    failed = rng.randint(2, trial // 3)
+    owner = rng.choice(["Nadia", "Tomas", "Ines", "Kofi", "Yara"])
+    day = rng.randint(2, 27)
+    facts = [
+        f"The playtest ran with {trial} participants over two evenings.",
+        f"{failed} players failed the first jump because the brake control sat under the boost button.",
+        f"{owner} owns the control layout fix and will report back on 2026-12-{day:02d}.",
+    ]
+    filler = [
+        "Sessions were recorded with consent and stored on the studio drive.",
+        "Most players described the music as calm and the menus as clear.",
+        "The team will repeat the session after the next build.",
+    ]
+    order = [0, 1, 2]
+    rng.shuffle(order)
+    pages = [f"{filler[i]} {facts[order[i]]}" for i in range(3)]
+    asked = index % 3
+    questions = ("how many participants took part", "why players failed the first jump", "who owns the follow-up fix")
+    page = order.index(asked) + 1
+    prompt = (
+        f"Pages of a playtest report, as JSON: {json.dumps(pages)}\n"
+        f"Find the sentence that says {questions[asked]}. Answer with only a JSON object "
+        '{"page": <1-based page number>, "quote": "<the exact sentence>"}.'
+    )
+    return Task("document", f"document-{index:02d}", prompt, {"page": page, "pages": pages,
+                                                              "fact": facts[asked]})
+
+
+CODE_SPECS = (
+    ("sum_even", "returns the sum of the even integers in the list xs", "xs",
+     [([1, 2, 3, 4], 6), ([], 0), ([-2, 5, 7], -2)]),
+    ("count_vowels", "returns how many characters of the string s are vowels (a, e, i, o, u, any case)", "s",
+     [("Hello", 2), ("", 0), ("AEIOUxyz", 5)]),
+    ("dedupe", "returns the list xs without duplicates, keeping the first occurrence order", "xs",
+     [([3, 1, 3, 2, 1], [3, 1, 2]), ([], []), (["a", "a"], ["a"])]),
+    ("is_palindrome", "returns True when the string s reads the same backwards, ignoring case and spaces", "s",
+     [("Never odd or even", True), ("abc", False), ("", True)]),
+    ("second_largest", "returns the second largest distinct integer in xs, or None if there is none", "xs",
+     [([4, 1, 4, 3], 3), ([7], None), ([2, 2], None)]),
+)
+
+
+def _code(rng: random.Random, index: int) -> Task:
+    name, behaviour, argument, cases = CODE_SPECS[index % len(CODE_SPECS)]
+    function = f"{name}_{index:02d}"
+    prompt = (f"Write a Python function {function}({argument}) that {behaviour}. "
+              "Answer with only the code, no explanation and no tests.")
+    return Task("code", f"code-{index:02d}", prompt, {"function": function, "cases": cases})
+
+
+GENERATORS: dict[str, Callable[[random.Random, int], Task]] = {
+    "classify": _classify, "extract": _extract, "question": _question, "rewrite": _rewrite,
+    "vision": _vision, "document": _document, "code": _code, "arithmetic": _arithmetic,
+}
+SANDBOX = "(version 1) (allow default) (deny network*) (deny file-write*) (allow file-write* (subpath \"{tmp}\"))"
+
+
+def run_code_check(source: str, function: str, cases: list) -> bool:
+    harness = (
+        "import json, sys\nnamespace = {}\nexec(sys.stdin.read(), namespace)\n"
+        f"cases = json.loads({json.dumps(json.dumps(cases))})\n"
+        f"print(all(namespace[{function!r}](arg) == expected for arg, expected in cases))\n"
+    )
+    with tempfile.TemporaryDirectory(prefix="ai-kit-code-") as work:
+        real = os.path.realpath(work)
+        command = [sys.executable, "-I", "-c", harness]
+        if Path("/usr/bin/sandbox-exec").is_file():
+            command = ["/usr/bin/sandbox-exec", "-p", SANDBOX.format(tmp=real), *command]
+        try:
+            completed = subprocess.run(command, input=source, text=True, capture_output=True,
+                                       cwd=real, timeout=5, env={"PATH": "/usr/bin:/bin", "TMPDIR": real})
+        except subprocess.TimeoutExpired:
+            return False
+    return completed.returncode == 0 and completed.stdout.strip() == "True"
 
 
 def build_tasks(categories: list[str], per_category: int, seed: int = 7) -> list[Task]:
@@ -131,7 +232,7 @@ def build_tasks(categories: list[str], per_category: int, seed: int = 7) -> list
 
 def _clean(response: str) -> str:
     text = response.strip()
-    fenced = re.fullmatch(r"```(?:json)?\s*\n?(.*?)\n?```", text, re.DOTALL)
+    fenced = re.fullmatch(r"```(?:[A-Za-z]+)?\s*\n?(.*?)\n?```", text, re.DOTALL)
     return (fenced.group(1) if fenced else text).strip()
 
 
@@ -150,6 +251,20 @@ def check(task: Task, response: str) -> bool:
     if task.category == "arithmetic":
         numbers = re.findall(r"\d+", text.replace(",", ""))
         return bool(numbers) and int(numbers[-1]) == task.expected
+    if task.category == "question":
+        return text.lower().strip(" .\"'") == task.expected
+    if task.category == "document":
+        try:
+            answer = json.loads(text)
+        except json.JSONDecodeError:
+            return False
+        if not isinstance(answer, dict) or answer.get("page") != task.expected["page"]:
+            return False
+        quote = " ".join(str(answer.get("quote", "")).split())
+        page = " ".join(task.expected["pages"][task.expected["page"] - 1].split())
+        return len(quote) >= 15 and quote in page and quote in task.expected["fact"]
+    if task.category == "code":
+        return run_code_check(text, task.expected["function"], task.expected["cases"])
     raise ValueError(f"Unknown category: {task.category}")
 
 
@@ -253,6 +368,62 @@ def summarize(results: list[Result]) -> list[dict]:
     return rows
 
 
+def _route(local: dict | None, frontier: dict | None) -> str:
+    if local is None:
+        return "Not measured"
+    if local["pass_rate"] < LOCAL_MIN_PASS_RATE:
+        return "Frontier"
+    if frontier is not None and frontier["pass_rate"] - local["pass_rate"] > LOCAL_MAX_GAP:
+        return "Frontier"
+    return "Local"
+
+
+def _pool(results: list[Result], backend: str, categories: tuple[str, ...]) -> dict | None:
+    group = [r for r in results if r.backend == backend and r.category in categories]
+    if not group:
+        return None
+    costs = [r.cost_usd for r in group if r.cost_usd is not None]
+    return {
+        "tasks": len(group), "passed": sum(r.passed for r in group),
+        "pass_rate": round(100 * sum(r.passed for r in group) / len(group)),
+        "median_seconds": round(statistics.median(r.wall_seconds for r in group), 2),
+        "cost_per_task": round(sum(costs) / len(costs), 5) if costs else None,
+    }
+
+
+def render_routing_table(results: list[Result], output: Path | None = None) -> str:
+    benchmarks = Path(os.path.relpath(ROOT / "benchmarks", output)) if output else Path("benchmarks")
+
+    def rate(pool: dict | None) -> str:
+        return "not run" if pool is None else f"{pool['pass_rate']}% ({pool['passed']} of {pool['tasks']})"
+
+    def seconds(pool: dict | None) -> str:
+        return "not run" if pool is None else f"{pool['median_seconds']} s"
+
+    lines = [
+        "# Routing table",
+        "",
+        f"Route **Local** when the local pass rate is at least {LOCAL_MIN_PASS_RATE}% and no more than "
+        f"{LOCAL_MAX_GAP} points below Claude. Media rows have no frontier equivalent and come from the "
+        "benchmark files named in the last column.",
+        "",
+        "| Task | Frontier can do it? | Local pass | Claude pass | Local median | Claude median "
+        "| Claude cost per task | Route |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for label, source, benchmark in MEDIA_ROWS:
+        lines.append(f"| {label} | No | measured in [{benchmark}]({(benchmarks / benchmark).as_posix()}) | n/a | {source} | n/a | n/a "
+                     "| **Local, always** |")
+    for label, categories in TABLE_ROWS:
+        local, frontier = _pool(results, "local", categories), _pool(results, "claude", categories)
+        if local is None and frontier is None:
+            continue
+        cost = "n/a" if frontier is None or frontier["cost_per_task"] is None else f"${frontier['cost_per_task']:.4f}"
+        lines.append(f"| {label} ({', '.join(categories)}) | Yes | {rate(local)} | {rate(frontier)} "
+                     f"| {seconds(local)} | {seconds(frontier)} | {cost} | **{_route(local, frontier)}** |")
+    return "\n".join(lines) + "\n"
+
+
 def render_summary(rows: list[dict]) -> str:
     lines = ["| Category | Backend | Model | Passed | Pass rate | Median time | Errors | Cost |",
              "| --- | --- | --- | --- | --- | --- | --- | --- |"]
@@ -300,6 +471,9 @@ def main(argv: list[str] | None = None) -> int:
     (output / "summary.json").write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
     summary = render_summary(rows)
     (output / "summary.md").write_text(summary, encoding="utf-8")
+    table = render_routing_table(results, output)
+    (output / "routing-table.md").write_text(table, encoding="utf-8")
+    print(table)
     print(summary)
     print(output)
     return 0

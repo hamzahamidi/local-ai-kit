@@ -19,7 +19,7 @@ class RoutingBenchTests(unittest.TestCase):
 
         self.assertEqual([(t.task_id, t.prompt, t.expected) for t in first],
                          [(t.task_id, t.prompt, t.expected) for t in second])
-        self.assertEqual(len(first), 100)
+        self.assertEqual(len(first), 20 * len(bench.CATEGORIES))
         labels = [t.expected for t in first if t.category == "classify"]
         self.assertEqual({labels.count(label) for label in bench.LABELS}, {5})
 
@@ -51,6 +51,45 @@ class RoutingBenchTests(unittest.TestCase):
         self.assertFalse(bench.check(tasks["arithmetic"], str(tasks["arithmetic"].expected + 1)))
         self.assertFalse(bench.check(tasks["arithmetic"], "I cannot tell"))
         self.assertTrue(bench.check(tasks["vision"], "Red"))
+    def test_question_document_and_code_checks(self):
+        tasks = {t.category: t for t in bench.build_tasks(["question", "document", "code"], 1)}
+        question, document, code = tasks["question"], tasks["document"], tasks["code"]
+        page, fact = document.expected["page"], document.expected["fact"]
+
+        self.assertTrue(bench.check(question, "Paris."))
+        self.assertFalse(bench.check(question, "Lyon"))
+        self.assertTrue(bench.check(document, json.dumps({"page": page, "quote": fact})))
+        self.assertFalse(bench.check(document, json.dumps({"page": page % 3 + 1, "quote": fact})))
+        self.assertFalse(bench.check(document, json.dumps({"page": page, "quote": "Sessions were recorded"})))
+        function = code.expected["function"]
+        self.assertTrue(bench.check(code, f"```python\ndef {function}(xs):\n    return sum(x for x in xs if x % 2 == 0)\n```"))
+        self.assertFalse(bench.check(code, f"def {function}(xs):\n    return sum(xs)"))
+        self.assertFalse(bench.check(code, f"def {function}(xs):\n    while True: pass"))
+
+    def test_generated_code_cannot_write_outside_its_scratch_folder(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "escaped.txt"
+            source = f"open({str(target)!r}, 'w').write('x')\ndef f(x):\n    return x"
+            bench.run_code_check(source, "f", [[1, 1]])
+            self.assertFalse(target.exists())
+
+    def test_routing_table_applies_the_route_rule(self):
+        def result(backend, category, passed):
+            return bench.Result(backend, "m", category, "t", passed, 1.0, "", cost_usd=0.01 if backend == "claude" else None)
+
+        results = (
+            [result("local", "classify", True)] * 19 + [result("local", "classify", False)]
+            + [result("claude", "classify", True)] * 20
+            + [result("local", "code", True)] * 15 + [result("local", "code", False)] * 5
+            + [result("claude", "code", True)] * 20
+        )
+        table = bench.render_routing_table(results)
+
+        self.assertIn("| Bulk tagging or extraction (classify, extract) | Yes | 95% (19 of 20) | 100% (20 of 20)", table)
+        self.assertRegex(table, r"Bulk tagging.*\*\*Local\*\* \|")
+        self.assertRegex(table, r"Code, planning.*\*\*Frontier\*\* \|")
+        self.assertIn("**Local, always**", table)
+        self.assertNotIn("PDF review (document)", table)
 
     def test_claude_stream_parsing_reads_the_final_result_and_usage(self):
         stream = "\n".join([
