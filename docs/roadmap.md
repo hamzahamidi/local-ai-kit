@@ -43,6 +43,8 @@ The document review recipe extracts local PDF text and cites exact page quotatio
 
 The starter exports verified model and runtime pins. Restore and rollback use a compatible checkout, and upgrade planning compares a saved lock with reviewed pins. [Maintenance](maintenance.md)
 
+The reference Mac passed an [install from empty caches](../benchmarks/fresh-install-apple-silicon.md) and an [offline upgrade and rollback across two rembg pins](../benchmarks/cross-release-rollback-apple-silicon.md).
+
 ## Additional hardware
 
 The compatibility matrix records the reference run for each capability. Additional Apple Silicon memory tiers and Linux profiles await results on those machines. Native LocalAI remains a separate candidate pending a correctly signed server artifact. [Compatibility and reporting](compatibility.md)

@@ -13,5 +13,6 @@ The supported reference profile is Apple Silicon with at least 48 GiB of unified
 | Subtitle and PDF recipes | [Gameplay subtitle check](../benchmarks/subtitles-apple-silicon.md) and [cited PDF review](../benchmarks/document-review-apple-silicon.md) |
 | Restore with cached artifacts | [Clean runtime rebuild and offline smoke checks](../benchmarks/lifecycle-apple-silicon.md) |
 | Fresh install with empty caches | [Four runtimes, six snapshots, and offline recipe checks](../benchmarks/fresh-install-apple-silicon.md) |
+| Upgrade and rollback across runtime pins | [Two rembg versions with offline smoke checks](../benchmarks/cross-release-rollback-apple-silicon.md) |
 
 Apple Silicon with 16, 32 or 128 GiB and Linux systems remain unmeasured profile candidates. To help establish a profile, use the [hardware report template](../.github/ISSUE_TEMPLATE/compatibility.md). Include the checkout revision, model and runtime pins, exact workload, output check, elapsed time, memory counter and whether the network was available. Keep synthetic fixtures and separate estimates from observations.

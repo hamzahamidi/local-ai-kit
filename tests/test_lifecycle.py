@@ -31,6 +31,21 @@ class LifecycleTests(unittest.TestCase):
                 lifecycle.restore_plan(self.catalog, edited)
             check_runtime.assert_not_called()
 
+    def test_runtime_pin_change_is_reported_and_requires_the_matching_checkout(self):
+        target = lifecycle.snapshot_lock(self.catalog, ["qwen35-light", "birefnet-general-onnx"])
+        previous = json.loads(json.dumps(target))
+        rembg = next(runtime for runtime in previous["runtimes"] if runtime["id"] == "rembg")
+        rembg["requirements_sha256"] = "a" * 64
+
+        plan = lifecycle.compare_pins(previous, target)
+        self.assertEqual(plan["models_changed"], [])
+        self.assertEqual(plan["runtimes_changed"], ["rembg"])
+        self.assertEqual(plan["target_lock"], target)
+        with patch.object(lifecycle, "runtime_state") as check_runtime:
+            with self.assertRaisesRegex(ToolboxError, "matching checkout"):
+                lifecycle.restore_plan(self.catalog, previous)
+            check_runtime.assert_not_called()
+
     def test_offline_missing_model_fails_before_installation(self):
         plan = {
             "hardware": {"platform": "darwin", "architecture": "arm64", "memory_bytes": 48 * 1024**3},

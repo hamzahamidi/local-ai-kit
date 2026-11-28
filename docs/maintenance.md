@@ -26,6 +26,8 @@ A [fresh install on the reference Mac](../benchmarks/fresh-install-apple-silicon
 
 To roll back, reopen the previous checkout or create another checkout at the saved Git revision. Run `./scripts/ai-kit rollback --input /absolute/path/workstation.lock.json --offline --yes` there, then rerun the checks you need. The newer checkout remains available.
 
+The [cross-release rollback check](../benchmarks/cross-release-rollback-apple-silicon.md) exercises an upgrade and rollback across two rembg pins with the same six model revisions.
+
 ## Review an upgrade
 
 In a separate checkout at the reviewed revision, run:
