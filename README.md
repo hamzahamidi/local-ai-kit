@@ -33,6 +33,7 @@ The starter runs from the checkout. Model files use the Hugging Face cache, incl
 | Game asset recipe | FLUX.2 and BiRefNet produced a transparent inventory icon offline. See [recipe and commands](docs/recipes/game-asset.md). |
 | Localization recipe | Multilingual JSON produced ten offline voiceover clips across five languages. See [manifest and commands](docs/recipes/localization.md). |
 | Subtitles recipe | One offline gameplay transcription produced matching SRT and WebVTT cues. See [recipe and commands](docs/recipes/subtitles.md). |
+| Document review recipe | A local PDF produced a Qwen summary with independently verified page quotations. See [recipe and commands](docs/recipes/document-review.md). |
 | Other hardware profiles, recipe execution, export and restore, upgrades and rollback | Planned |
 
 On macOS, run `./scripts/verify-offline` to check the cached text and vision workflows with networking denied to the test process.

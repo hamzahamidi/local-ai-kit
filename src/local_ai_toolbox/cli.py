@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from .background import MODEL_ID as BACKGROUND_MODEL_ID, run_background_removal
+from .document_review import MODEL_ID as DOCUMENT_MODEL_ID, run_document_review
 from .images import MODEL_ID as IMAGE_MODEL_ID, run_image
 from .localization import run_localization
 from .recipes import run_game_asset
@@ -195,6 +196,9 @@ def build_parser() -> argparse.ArgumentParser:
     subtitles.add_argument("--input", required=True, type=Path, help="Local gameplay capture or audio file.")
     subtitles.add_argument("--output-dir", required=True, type=Path, help="New directory for both subtitle files.")
     subtitles.add_argument("--language", choices=LANGUAGES, default="auto")
+    document = recipes.add_parser("document-review", help="Summarize a local PDF with page citations.")
+    document.add_argument("--input", required=True, type=Path, help="A local PDF with extractable text.")
+    document.add_argument("--output", required=True, type=Path, help="New Markdown report path.")
     for name, help_text in (
         ("recommend", "Check whether this Mac fits the starter profile."),
         ("plan", "Show the pinned starter installation plan."),
@@ -210,6 +214,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = build_parser().parse_args()
     try:
+        if args.command == "run" and args.recipe == "document-review":
+            print(run_document_review(model_by_id(DOCUMENT_MODEL_ID), args.input, args.output))
+            return 0
         if args.command == "run" and args.recipe == "game-asset":
             print(run_game_asset(
                 model_by_id(IMAGE_MODEL_ID), model_by_id(BACKGROUND_MODEL_ID),

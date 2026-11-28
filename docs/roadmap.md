@@ -37,4 +37,6 @@ The localization recipe generates voiceovers from supplied multilingual JSON. Te
 
 The subtitles recipe publishes SRT and WebVTT from one local gameplay transcription. Both formats passed checks against a clip with known commentary timing. [Recipe](recipes/subtitles.md) · [Results](../benchmarks/subtitles-apple-silicon.md)
 
-Add a document recipe after its individual operations are verified. Collect hardware and benchmark reports before promoting additional profiles. Add export, restore, upgrades and rollback after the installed state and compatibility contract are stable.
+The document review recipe extracts local PDF text and cites exact page quotations in its Qwen summary. The offline fixture passed independent quotation and fact checks. [Recipe](recipes/document-review.md) · [Results](../benchmarks/document-review-apple-silicon.md)
+
+Collect hardware and benchmark reports before promoting additional profiles. Add export, restore, upgrades and rollback after the installed state and compatibility contract are stable.
