@@ -28,7 +28,7 @@ class BackgroundRemovalTests(unittest.TestCase):
                 patch.object(background, "resolve_input_image", return_value=source),
                 patch.object(background, "resolve_model_snapshot", return_value=root),
                 patch("local_ai_toolbox.service.resource_lock_path", return_value=root / "lock"),
-                patch.object(background.subprocess, "run", side_effect=run),
+                patch.object(background, "run_process", side_effect=run),
             ):
                 self.assertEqual(background.run_background_removal({}, str(source), str(destination)), destination)
             self.assertEqual(destination.read_bytes(), b"worker output")
@@ -39,7 +39,7 @@ class BackgroundRemovalTests(unittest.TestCase):
             destination.write_bytes(b"keep")
             with (
                 patch.object(background, "resolve_input_image", return_value=Path(directory) / "source.png"),
-                patch.object(background.subprocess, "run") as run,
+                patch.object(background, "run_process") as run,
                 self.assertRaisesRegex(background.ToolboxError, "already exists"),
             ):
                 background.run_background_removal({}, "source.png", str(destination))

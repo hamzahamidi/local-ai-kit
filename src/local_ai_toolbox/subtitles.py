@@ -2,11 +2,12 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 import wave
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .service import ToolboxError, offline_environment
+from .service import ToolboxError, offline_environment, run_process
 from .transcription import AUDIO_SUFFIXES, render_transcript, transcribe_media
 
 
@@ -14,17 +15,19 @@ VIDEO_SUFFIXES = {".avi", ".m4v", ".mkv", ".mov", ".mp4", ".webm"}
 SILENCE_EVENT = re.compile(r"\bsilence_(start|end):\s+(\d+(?:\.\d+)?)")
 
 
-def audible_regions(audio: Path) -> tuple[int, list[tuple[int, int]]]:
+def audible_regions(
+    audio: Path, cancel_event: threading.Event | None = None,
+) -> tuple[int, list[tuple[int, int]]]:
     with wave.open(str(audio), "rb") as wav:
         duration = round(wav.getnframes() * 1000 / wav.getframerate())
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise ToolboxError("FFmpeg is required to check the decoded audio for silent gaps")
     try:
-        scan = subprocess.run(
+        scan = run_process(
             [ffmpeg, "-nostdin", "-hide_banner", "-i", str(audio),
              "-af", "silencedetect=noise=-42dB:duration=0.5", "-f", "null", "-"],
-            env=offline_environment(), capture_output=True, text=True, check=True, timeout=1800,
+            env=offline_environment(), capture_output=True, text=True, timeout=1800, cancel_event=cancel_event,
         )
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
         raise ToolboxError("Could not check the decoded audio for silent gaps") from exc
@@ -65,7 +68,9 @@ def align_clear_gaps(transcript: dict, duration: int, regions: list[tuple[int, i
     }
 
 
-def run_subtitles(model: dict, media: Path, output_dir: Path, language: str) -> tuple[Path, Path]:
+def run_subtitles(
+    model: dict, media: Path, output_dir: Path, language: str, cancel_event: threading.Event | None = None,
+) -> tuple[Path, Path]:
     source = media.expanduser().resolve(strict=True)
     if not source.is_file() or source.suffix.lower() not in AUDIO_SUFFIXES | VIDEO_SUFFIXES:
         raise ToolboxError("Choose a supported local video or audio file")
@@ -77,10 +82,12 @@ def run_subtitles(model: dict, media: Path, output_dir: Path, language: str) -> 
 
     with TemporaryDirectory(prefix=".ai-kit-subtitles-", dir=destination.parent) as work:
         scratch = Path(work)
-        transcript = transcribe_media(model, source, language, scratch, preserve_timeline=True)
+        transcript = transcribe_media(
+            model, source, language, scratch, preserve_timeline=True, cancel_event=cancel_event,
+        )
         if not transcript["segments"]:
             raise ToolboxError("No speech cues were returned. Check that the first audio track contains dialogue.")
-        transcript = align_clear_gaps(transcript, *audible_regions(scratch / "audio.wav"))
+        transcript = align_clear_gaps(transcript, *audible_regions(scratch / "audio.wav", cancel_event))
         srt = scratch / f"{source.stem}.srt"
         vtt = scratch / f"{source.stem}.vtt"
         for staged in (srt, vtt):

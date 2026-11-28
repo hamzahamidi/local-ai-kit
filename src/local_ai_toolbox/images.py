@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 from .service import (
@@ -12,6 +13,7 @@ from .service import (
     resolve_input_image,
     resolve_model_snapshot,
     resource_lock,
+    run_process,
 )
 
 
@@ -52,6 +54,7 @@ def run_image(
     height: int,
     seed: int,
     reference: str | None = None,
+    cancel_event: threading.Event | None = None,
 ) -> Path:
     if not prompt.strip() or len(prompt) > 4000 or "\x00" in prompt:
         raise ToolboxError("Image prompt must contain 1 to 4,000 characters")
@@ -72,13 +75,13 @@ def run_image(
 
     env = offline_environment()
     env.pop("PYTHONPATH", None)
-    with resource_lock(), tempfile.TemporaryDirectory(prefix=".ai-kit-image-", dir=destination.parent) as work:
+    with resource_lock(cancel_event=cancel_event), tempfile.TemporaryDirectory(prefix=".ai-kit-image-", dir=destination.parent) as work:
         try:
-            subprocess.run(command, cwd=work, env=env, check=True, timeout=600)
+            run_process(command, cwd=work, env=env, timeout=600, cancel_event=cancel_event)
             staged = Path(work) / "image.png"
-            subprocess.run(
+            run_process(
                 [str(MFLUX_BIN / "python"), "-c", VALIDATE_PNG, str(staged), str(width), str(height)],
-                cwd=work, env=env, check=True, timeout=30,
+                cwd=work, env=env, timeout=30, cancel_event=cancel_event,
             )
             os.link(staged, destination)
         except subprocess.TimeoutExpired as exc:

@@ -6,6 +6,7 @@ import threading
 from typing import Any
 
 from .cli import run_chat
+from .mcp_media import MEDIA_TOOLS, call_media_tool
 from .service import OperationCancelled, ToolboxError
 
 
@@ -105,9 +106,22 @@ def _call_tool(arguments: Any, cancel_event: threading.Event) -> dict[str, Any]:
     return _text_result(output)
 
 
+def _call_media(name: str, arguments: Any, cancel_event: threading.Event) -> dict[str, Any]:
+    try:
+        paths = call_media_tool(name, arguments, cancel_event)
+    except OperationCancelled:
+        raise
+    except (ToolboxError, OSError, ValueError) as exc:
+        return _text_result(str(exc), True)
+    return _text_result("\n".join(str(path) for path in paths))
+
+
 def _handle_tool_request(request_id: Any, params: Any, cancel_event: threading.Event) -> None:
     if not isinstance(params, dict):
         _rpc_result(request_id, _text_result("Tool parameters must be a JSON object.", True))
+        return
+    if params.get("name") in MEDIA_TOOLS:
+        _rpc_result(request_id, _call_media(params["name"], params.get("arguments", {}), cancel_event))
         return
     if params.get("name") != TOOL_NAME:
         _rpc_result(request_id, _text_result(f"Unknown tool: {params.get('name')!r}", True))
@@ -157,7 +171,11 @@ def _handle_message(message: Any, active: dict[Any, tuple[threading.Thread, thre
                 "protocolVersion": protocol_version,
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
-                "instructions": "Use local_chat for local inference. The server is offline-only and has no hosted fallback.",
+                "instructions": (
+                    "Every tool runs on this Mac with pinned models and no hosted fallback. Use the media tools "
+                    "for images, cutouts, speech, transcripts, subtitles and PDF reviews: they return file paths, "
+                    "so the work stays out of your context. Paths must be inside this server's working directory."
+                ),
             },
         )
         return
@@ -165,7 +183,7 @@ def _handle_message(message: Any, active: dict[Any, tuple[threading.Thread, thre
         _rpc_result(request_id, {})
         return
     if method == "tools/list":
-        _rpc_result(request_id, {"tools": [_tool_definition()]})
+        _rpc_result(request_id, {"tools": [_tool_definition(), *(tool for tool, _ in MEDIA_TOOLS.values())]})
         return
     if method == "tools/call":
         if request_id in active:

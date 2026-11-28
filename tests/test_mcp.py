@@ -156,6 +156,7 @@ class McpTests(unittest.TestCase):
             child = int((work / "child.pid").read_text())
             server.stdin.close()
             server.wait(timeout=15)
+            server.stdout.close()
             child_alive = _alive(child)
 
         self.assertFalse(child_alive)

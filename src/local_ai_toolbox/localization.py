@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from .service import ToolboxError
+from .service import OperationCancelled, ToolboxError
 from .speech import run_speech, speech_checkpoint, validate_speech_request
 
 
@@ -87,7 +88,9 @@ def load_voiceovers(path: Path) -> tuple[int, list[Voiceover]]:
     return seed, jobs
 
 
-def run_localization(model: dict, manifest: Path, output_dir: Path) -> Path:
+def run_localization(
+    model: dict, manifest: Path, output_dir: Path, cancel_event: threading.Event | None = None,
+) -> Path:
     seed, jobs = load_voiceovers(manifest)
     destination = output_dir.expanduser().absolute()
     if not destination.name or not destination.parent.is_dir():
@@ -104,7 +107,9 @@ def run_localization(model: dict, manifest: Path, output_dir: Path) -> Path:
 
     for job in jobs:
         try:
-            run_speech(model, job.text, str(destination / job.relative_path), job.voice, seed)
+            run_speech(model, job.text, str(destination / job.relative_path), job.voice, seed, cancel_event)
+        except OperationCancelled:
+            raise
         except (ToolboxError, OSError) as exc:
             raise ToolboxError(f"Voiceover {job.line_id} ({job.locale}) failed: {exc}") from exc
     summary = destination / "voiceovers.json"

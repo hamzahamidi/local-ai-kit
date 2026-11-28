@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 from .service import (
@@ -13,6 +14,7 @@ from .service import (
     resolve_input_image,
     resolve_model_snapshot,
     resource_lock,
+    run_process,
 )
 
 
@@ -42,6 +44,7 @@ def run_background_removal(
     *,
     working_directory: Path | None = None,
     require_transparent_background: bool = False,
+    cancel_event: threading.Event | None = None,
 ) -> Path:
     image = resolve_input_image(source, working_directory)
     destination = background_output_path(output)
@@ -51,11 +54,11 @@ def run_background_removal(
         command.append("--require-transparent-background")
     env = offline_environment()
     env["PYTHONPATH"] = str(ROOT / "src")
-    with resource_lock(), tempfile.TemporaryDirectory(prefix=".ai-kit-cutout-", dir=destination.parent) as work:
+    with resource_lock(cancel_event=cancel_event), tempfile.TemporaryDirectory(prefix=".ai-kit-cutout-", dir=destination.parent) as work:
         try:
-            subprocess.run(
+            run_process(
                 command,
-                cwd=work, env=env, check=True, timeout=600,
+                cwd=work, env=env, timeout=600, cancel_event=cancel_event,
             )
             os.link(Path(work) / "cutout.png", destination)
         except subprocess.TimeoutExpired as exc:

@@ -4,10 +4,13 @@ import json
 import os
 import subprocess
 import tempfile
+import threading
 import wave
 from pathlib import Path
 
-from .service import MLX_PYTHON, ToolboxError, offline_environment, resolve_model_snapshot, resource_lock
+from .service import (
+    MLX_PYTHON, ToolboxError, offline_environment, resolve_model_snapshot, resource_lock, run_process,
+)
 
 
 MODEL_ID = "voxcpm2-8bit"
@@ -66,7 +69,10 @@ def speech_checkpoint(model: dict) -> Path:
     return resolve_model_snapshot(model)
 
 
-def run_speech(model: dict, text: str, output: str, voice: str | None, seed: int | None) -> Path:
+def run_speech(
+    model: dict, text: str, output: str, voice: str | None, seed: int | None,
+    cancel_event: threading.Event | None = None,
+) -> Path:
     validate_speech_request(text, voice, seed)
     destination = Path(output).expanduser().absolute()
     if destination.suffix.lower() != ".wav" or not destination.parent.is_dir():
@@ -77,11 +83,11 @@ def run_speech(model: dict, text: str, output: str, voice: str | None, seed: int
     request = json.dumps({"text": text, "voice": voice, "seed": seed}, ensure_ascii=False)
     env = offline_environment()
     env.pop("PYTHONPATH", None)
-    with resource_lock(), tempfile.TemporaryDirectory(prefix=".ai-kit-speech-", dir=destination.parent) as work:
+    with resource_lock(cancel_event=cancel_event), tempfile.TemporaryDirectory(prefix=".ai-kit-speech-", dir=destination.parent) as work:
         try:
-            subprocess.run(
+            run_process(
                 [str(MLX_PYTHON), "-c", GENERATE_WAV, str(snapshot)],
-                cwd=work, input=request, encoding="utf-8", env=env, check=True, timeout=600,
+                cwd=work, input=request, encoding="utf-8", env=env, timeout=600, cancel_event=cancel_event,
             )
             staged = Path(work) / "speech.wav"
             validate_wav(staged)

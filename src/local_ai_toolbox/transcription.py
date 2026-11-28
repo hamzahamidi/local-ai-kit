@@ -5,10 +5,13 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 from html import escape
 from pathlib import Path
 
-from .service import ROOT, ToolboxError, offline_environment, resolve_model_snapshot, resource_lock
+from .service import (
+    ROOT, ToolboxError, offline_environment, resolve_model_snapshot, resource_lock, run_process,
+)
 
 
 MODEL_ID = "whisper-large-v3-turbo-q5"
@@ -68,6 +71,7 @@ def render_transcript(transcript: dict, suffix: str) -> str:
 
 def transcribe_media(
     model: dict, source: Path, language: str, root: Path, *, preserve_timeline: bool = False,
+    cancel_event: threading.Event | None = None,
 ) -> dict:
     if not WHISPER_CLI.is_file():
         raise ToolboxError("The pinned whisper.cpp runtime is unavailable")
@@ -83,17 +87,17 @@ def transcribe_media(
     timeline = ["-copyts", "-start_at_zero"] if preserve_timeline else []
     sync = ["-af", "aresample=async=1:first_pts=0"] if preserve_timeline else []
     try:
-        subprocess.run(
+        run_process(
             [ffmpeg, "-nostdin", "-v", "error", "-protocol_whitelist", "file", *timeline,
              "-i", str(source), "-map", "0:a:0", "-vn", *sync, "-ac", "1", "-ar", "16000",
              "-c:a", "pcm_s16le", str(wav)],
-            env=env, check=True, timeout=1800,
+            env=env, timeout=1800, cancel_event=cancel_event,
         )
-        with resource_lock():
-            subprocess.run(
+        with resource_lock(cancel_event=cancel_event):
+            run_process(
                 [str(WHISPER_CLI), "--model", str(checkpoint), "--file", str(wav),
                  "--language", language, "--output-json", "--output-file", str(json_path.with_suffix(""))],
-                env=env, check=True, timeout=3600,
+                env=env, timeout=3600, cancel_event=cancel_event,
             )
         return parse_transcript(json_path.read_text(encoding="utf-8"), language)
     except subprocess.TimeoutExpired as exc:
@@ -102,7 +106,9 @@ def transcribe_media(
         raise ToolboxError(f"Transcription failed in {Path(exc.cmd[0]).name} (exit {exc.returncode})") from exc
 
 
-def run_transcription(model: dict, audio: str, output: str, language: str) -> Path:
+def run_transcription(
+    model: dict, audio: str, output: str, language: str, cancel_event: threading.Event | None = None,
+) -> Path:
     source = Path(audio).expanduser().resolve(strict=True)
     if source.suffix.lower() not in AUDIO_SUFFIXES or not source.is_file():
         raise ToolboxError("Choose a local AAC, AIFF, FLAC, M4A, MP3, Ogg, Opus or WAV audio file")
@@ -114,7 +120,7 @@ def run_transcription(model: dict, audio: str, output: str, language: str) -> Pa
         raise ToolboxError(f"Output already exists: {destination}")
     with tempfile.TemporaryDirectory(prefix=".ai-kit-transcribe-", dir=destination.parent) as work:
         root = Path(work)
-        transcript = transcribe_media(model, source, language, root)
+        transcript = transcribe_media(model, source, language, root, cancel_event=cancel_event)
         staged = root / "output"
         staged.write_text(render_transcript(transcript, suffix), encoding="utf-8")
         try:
