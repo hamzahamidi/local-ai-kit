@@ -1,6 +1,6 @@
 # Pinned model manifest
 
-Qwen 3.5 9B passed local text and synthetic image smoke tests. FLUX.2 Klein 4B passed separate offline image generation and editing checks on the reference Mac. The other four entries are candidates. Revisions and file sizes were read from the Hugging Face model metadata on 27 November 2026. Sizes use decimal bytes.
+Qwen 3.5 9B passed local text and synthetic image smoke tests. FLUX.2 Klein 4B passed separate offline image generation and editing checks. Whisper Large V3 Turbo Q5 produced timestamped offline transcripts in five languages. The remaining three entries are candidates. Revisions and file sizes were read from the Hugging Face model metadata on 27 November 2026. Sizes use decimal bytes.
 
 ## Language and vision, lightweight
 
@@ -43,7 +43,7 @@ The conversion card calls for MFLUX 0.16.0 or later. MFLUX 0.24.0 satisfies that
 
 * Stable ID: whisper-large-v3-turbo-q5
 * Model repository: [ggerganov/whisper.cpp at revision 5359861c739e955e79d9a303bcbc70fb988958b1](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1)
-* Runtime: whisper.cpp 1.9.5 from the Homebrew bottle
+* Runtime: whisper.cpp 1.9.5 built with bundled GGML and Metal. [Build instructions](transcription.md)
 * License: MIT for the engine and converted model repository
 * Quantization: Q5_0
 * Required file: ggml-large-v3-turbo-q5_0.bin

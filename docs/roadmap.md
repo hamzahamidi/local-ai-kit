@@ -21,7 +21,9 @@ Revisit the server comparison when a signed native binary is available. Test loo
 
 Image generation and image editing passed separate offline checks using the pinned FLUX.2 Klein snapshot. [Results](../benchmarks/flux2-apple-silicon.md)
 
-Next is transcription, followed by multilingual speech and background removal. Evaluate the main language model on the same Mac with a measured memory budget. The [model catalog](models.md) lists candidate artifacts and their revision pins.
+Transcription produced timestamped offline output in English, French, Arabic, German, and Spanish. Arabic cues can span long pauses. [Results](../benchmarks/whisper-apple-silicon.md)
+
+Next is multilingual speech generation, followed by background removal. Evaluate the main language model on the same Mac with a measured memory budget. The [model catalog](models.md) lists candidate artifacts and their revision pins.
 
 ## Production workflows
 

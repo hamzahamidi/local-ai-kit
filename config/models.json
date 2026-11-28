@@ -95,7 +95,7 @@
       "license": "MIT",
       "size_bytes": 574041195,
       "files": ["ggml-large-v3-turbo-q5_0.bin"],
-      "status": "not_installed"
+      "status": "verified_operational"
     },
     {
       "id": "voxcpm2-8bit",

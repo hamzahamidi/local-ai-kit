@@ -11,6 +11,7 @@ from typing import Any
 from .images import MODEL_ID as IMAGE_MODEL_ID, run_image
 from .service import ToolboxError, resource_lock, resolve_model_snapshot, run_local_chat
 from .setup import PROFILE_FILE, apply_profile, hardware, installation_plan, verify_model
+from .transcription import LANGUAGES, MODEL_ID as WHISPER_MODEL_ID, WHISPER_CLI, run_transcription
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -90,7 +91,7 @@ def runtime_status() -> dict[str, Any]:
     tools = {
         "huggingface_cli": find_tool("hf", "mlx"),
         "uv": find_tool("uv"),
-        "whisper_cpp": shutil.which("whisper-cli"),
+        "whisper_cpp": str(WHISPER_CLI) if WHISPER_CLI.is_file() else None,
         "rembg": find_tool("rembg", "rembg"),
         "mflux_flux2": find_tool("mflux-generate-flux2", "mflux"),
         "mflux_flux2_edit": find_tool("mflux-generate-flux2-edit", "mflux"),
@@ -159,6 +160,10 @@ def build_parser() -> argparse.ArgumentParser:
         command.add_argument("--seed", type=int, default=42)
         if name == "image-edit":
             command.add_argument("--reference", required=True, help="Local image inside the current working directory.")
+    transcribe = subparsers.add_parser("transcribe", help="Transcribe a local audio file with segment timestamps.")
+    transcribe.add_argument("--input", required=True)
+    transcribe.add_argument("--output", required=True, help="New JSON, SRT, VTT or TXT path in an existing directory.")
+    transcribe.add_argument("--language", choices=LANGUAGES, default="auto")
     for name, help_text in (
         ("recommend", "Check whether this Mac fits the starter profile."),
         ("plan", "Show the pinned starter installation plan."),
@@ -174,6 +179,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = build_parser().parse_args()
     try:
+        if args.command == "transcribe":
+            print(run_transcription(model_by_id(WHISPER_MODEL_ID), args.input, args.output, args.language))
+            return 0
         if args.command in {"image-generate", "image-edit"}:
             result = run_image(
                 model_by_id(IMAGE_MODEL_ID), args.prompt, args.output,
