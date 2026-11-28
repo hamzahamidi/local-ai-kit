@@ -55,3 +55,20 @@ class LifecycleTests(unittest.TestCase):
             with self.assertRaisesRegex(ToolboxError, "already exists"):
                 lifecycle.write_lock(path, {"different": True})
             self.assertEqual(lifecycle.read_lock(path), self.lock)
+
+    def test_explicit_model_download_clears_both_offline_aliases_and_credentials(self):
+        model = self.catalog["qwen35-light"]
+        with (
+            patch.dict("os.environ", {
+                "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HF_TOKEN": "test-secret",
+            }),
+            patch.object(lifecycle.subprocess, "run") as run,
+        ):
+            lifecycle.download_model(model)
+        command = run.call_args.args[0]
+        env = run.call_args.kwargs["env"]
+        for key in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_TOKEN"):
+            self.assertNotIn(key, env)
+        self.assertEqual(env["HF_HUB_DISABLE_IMPLICIT_TOKEN"], "1")
+        self.assertEqual(command[command.index("--revision") + 1], model["revision"])
+        self.assertEqual(command[-len(model["files"]):], model["files"])

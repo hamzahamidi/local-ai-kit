@@ -8,4 +8,4 @@ The restored checkout produced the Qwen text marker, a transparent FLUX.2 and Bi
 
 The update check found no changes for the same lock. A separate dry run changed one revision in a simulated prior lock. The upgrade planner reported exactly that revision change, and restore refused to use the edited lock in the current checkout. Offline restore with an empty model cache failed before installation.
 
-This check covers a fresh checkout with cached artifacts and the reference machine's existing system dependencies. An install on a new Mac with empty caches and a rollback between two released pin sets remain unverified. [Maintenance instructions](../docs/maintenance.md)
+This check covers a fresh checkout with cached artifacts and the reference machine's existing system dependencies. A [separate check](fresh-install-apple-silicon.md) covers empty caches on the reference Mac. An install on another Mac and a rollback between two released pin sets remain unverified. [Maintenance instructions](../docs/maintenance.md)

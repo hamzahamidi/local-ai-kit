@@ -22,6 +22,8 @@ Use a checkout that matches the saved pins. The 48 GiB Apple Silicon profile req
 
 The first command prints a plan. Applying it checks cached weights, installs missing runtimes in the checkout, and downloads only missing pinned files. A different existing environment stops the restore. Use a separate checkout for a different release. `--offline` requires cached model files and cached Python wheels for runtimes that need installation. Rebuilding Whisper offline also requires the pinned source archive in `.local/whisper/whisper-v1.9.5.tar.gz`; see [transcription setup](transcription.md).
 
+A [fresh install on the reference Mac](../benchmarks/fresh-install-apple-silicon.md) rebuilt all four runtimes and fetched all six snapshots from empty caches. Its offline checks covered both Qwen models and all four production recipes.
+
 To roll back, reopen the previous checkout or create another checkout at the saved Git revision. Run `./scripts/ai-kit rollback --input /absolute/path/workstation.lock.json --offline --yes` there, then rerun the checks you need. The newer checkout remains available.
 
 ## Review an upgrade

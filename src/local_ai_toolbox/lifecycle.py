@@ -234,7 +234,8 @@ def install_runtime(runtime: str, offline: bool) -> None:
 
 def download_model(model: dict) -> None:
     env = offline_environment()
-    env.pop("HF_HUB_OFFLINE", None)
+    for key in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE"):
+        env.pop(key, None)
     env.update(HF_ENDPOINT="https://huggingface.co", HF_HUB_DISABLE_IMPLICIT_TOKEN="1")
     hf = ROOT / ".venvs" / "mlx" / "bin" / "hf"
     subprocess.run(
