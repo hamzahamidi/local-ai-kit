@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.0
 
 * Exposes image generation and editing, background removal, game assets, speech, transcription, subtitles, voiceover localization and PDF review as MCP tools.
 * Adds the `local-ai-kit` agent skill for Claude Code and Codex.
