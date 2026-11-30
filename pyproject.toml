@@ -4,10 +4,32 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "local-ai-kit"
-version = "0.1.0"
-description = "Local first AI production tools for Apple Silicon"
+version = "0.2.0"
+description = "Images, speech, transcripts, subtitles and PDF reviews on Apple Silicon with pinned local models, through a CLI and an MCP server"
+readme = "README.md"
+license = "Apache-2.0"
 requires-python = ">=3.11"
+keywords = [
+    "local-ai", "mcp", "mcp-server", "apple-silicon", "mlx", "offline-ai",
+    "claude-code", "codex", "agent-skills", "flux", "whisper",
+    "text-to-speech", "background-removal", "llm-routing", "macos",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/hamzahamidi/local-ai-kit"
+Issues = "https://github.com/hamzahamidi/local-ai-kit/issues"
+Changelog = "https://github.com/hamzahamidi/local-ai-kit/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 mlx = [

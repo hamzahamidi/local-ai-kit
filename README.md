@@ -1,6 +1,6 @@
 # LocalAIKit
 
-LocalAIKit recreates a pinned local AI workstation from a hardware profile. The starter profile targets Apple Silicon Macs with at least 48 GiB of unified memory. It runs text and image understanding through MLX, with a CLI and a local stdio MCP server.
+LocalAIKit recreates a pinned local AI workstation from a hardware profile. The starter profile targets Apple Silicon Macs with at least 48 GiB of unified memory. It runs text and image understanding through MLX, plus image, speech, transcription, subtitle and PDF review workflows, with a CLI and a local stdio MCP server.
 
 ## Quick start
 
@@ -27,7 +27,7 @@ To install all six snapshots and four runtimes from a published tag, follow [the
 | --- | --- |
 | Text and image understanding | Reference smoke tests pass with Qwen 3.5 9B on an M5 Pro with 48 GiB |
 | Main language and vision model | Qwen3.8 27B passed offline text, vision, and a nearly full 16K context check. See [setup and commands](docs/qwen-main.md). |
-| Agent tools | Claude Code and Codex both invoked stdio MCP with temporary client settings. |
+| Agent tools | The stdio MCP server exposes `local_chat` and nine media tools that return file paths. Claude Code called `speak` through it. The shared [`local-ai-kit` skill](skills/local-ai-kit/SKILL.md) tells Claude Code and Codex which work to route here. See [agent integration](docs/integrations.md). |
 | Image generation and editing | Separate offline smoke tests pass with FLUX.2 Klein 4B. See [setup and commands](docs/images.md). |
 | Transcription | Five language samples produced timestamped offline output. See [commands and subtitle timing limits](docs/transcription.md). |
 | Speech generation | Five offline WAV samples matched their prompts in the local transcription check. See [setup and commands](docs/speech.md). |
