@@ -4,6 +4,7 @@
 
 * Exposes image generation and editing, background removal, game assets, speech, transcription, subtitles, voiceover localization and PDF review as MCP tools.
 * Adds the `local-ai-kit` agent skill for Claude Code and Codex.
+* Adds a routing benchmark that scores the local model against Claude on the same checked tasks.
 * Honours MCP cancellation and stops running jobs when the client disconnects.
 * Accepts prompts that start with a dash.
 
